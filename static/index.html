@@ -1,0 +1,280 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PushBack</title>
+<link href="/static/fonts.css" rel="stylesheet">
+<style>
+:root{--card:#fff;--shadow:#1d1b3a;--dot:#1d1b3a18;color-scheme:light;--ink:#1d1b3a;--paper:#eaf4f2;--sun:#ffc53d;--c:#5b4bd6}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'DM Sans',sans-serif}
+main{max-width:680px;margin:auto;padding:24px 16px}
+h1,h2{font-family:'Bricolage Grotesque',sans-serif;line-height:1.1;margin:0 0 8px}h1{font-size:3.4rem}
+button,input{font:inherit;border:2px solid var(--ink);border-radius:12px;padding:12px 16px}
+button{cursor:pointer;background:var(--sun);font-weight:600;color:#1d1b3a}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.pick{display:block;width:100%;text-align:left;margin:14px 0;background:var(--c);color:#fff;box-shadow:6px 6px 0 var(--shadow);padding:20px}
+.pick b{display:block;font:800 1.5rem 'Bricolage Grotesque',sans-serif}
+header{background:var(--c);color:#fff;border-radius:20px;padding:16px;display:flex;gap:16px;align-items:center}
+.face{flex:none;width:76px;height:76px;border-radius:50%;background:var(--sun);position:relative}
+.face:before{content:"";position:absolute;top:24px;left:20px;width:10px;height:10px;border-radius:50%;background:#1d1b3a;box-shadow:26px 0 #1d1b3a}
+.face i{position:absolute;left:23px;top:50px;width:30px;height:4px;background:#1d1b3a;border-radius:4px}
+.face.sad i{height:14px;background:none;border-top:4px solid #1d1b3a;border-radius:50% 50% 0 0}
+.face.glad i{height:14px;background:none;border-bottom:4px solid #1d1b3a;border-radius:0 0 50% 50%}
+.bar{height:16px;background:var(--card);border:2px solid var(--ink);border-radius:9px;overflow:hidden;margin:6px 0}
+#trust{height:100%;width:0;background:var(--sun);transition:width .8s cubic-bezier(.3,1.5,.5,1)}
+#log p{animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.9)}}
+#log p.dots{display:flex;gap:6px;align-self:flex-start;padding:16px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--c);animation:hop 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes hop{30%{transform:translateY(-7px)}}
+.face.think{animation:sway 1.2s ease-in-out infinite}
+@keyframes sway{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+.face:before{animation:blink 4s infinite}
+@keyframes blink{96%{transform:scaleY(.1)}}
+.pick{transition:transform .2s}.pick:hover{transform:translate(-3px,-3px);box-shadow:9px 9px 0 var(--shadow)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#log{display:flex;flex-direction:column;gap:10px;padding:16px 0}
+#log p{margin:0;padding:10px 14px;border-radius:16px 16px 16px 4px;background:var(--card);max-width:85%}
+#log p.me{align-self:flex-end;background:var(--ink);color:#fff;border-radius:16px 16px 4px 16px}
+#log small{align-self:flex-end}
+form{display:flex;gap:8px}input{flex:1;min-width:0}
+#card{background:var(--card);border:2px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--c);padding:20px;margin-top:16px}
+main{max-width:960px}#home,#game{max-width:680px;margin:auto}
+body{background:radial-gradient(var(--dot) 1.5px,transparent 2px) 0 0/22px 22px,var(--paper)}
+nav{font:800 1.4rem 'Bricolage Grotesque',sans-serif}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:40px;align-items:center;padding:48px 0}
+.hero h1{font-size:clamp(2.6rem,6vw,4.4rem)}
+.go{box-shadow:5px 5px 0 var(--shadow);transition:transform .15s,box-shadow .15s}.go:hover{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--shadow)}
+.demo{display:flex;flex-direction:column;gap:14px}
+.demo span{align-self:flex-start;background:var(--card);border:2px solid var(--ink);border-radius:18px 18px 18px 4px;padding:12px 16px;animation:say 9s infinite both}
+.demo .me{align-self:flex-end;background:#5b4bd6;color:#fff;border-radius:18px 18px 4px 18px}
+.demo span:nth-child(2){animation-delay:1.2s;background:var(--sun)}.demo span:nth-child(3){animation-delay:2.4s}.demo span:nth-child(4){animation-delay:3.6s}
+@keyframes say{0%{opacity:0;transform:scale(.6)}6%,85%{opacity:1;transform:none}95%,100%{opacity:0}}
+.ticker{overflow:hidden;white-space:nowrap;background:var(--ink);color:#fff;padding:14px 0;margin-bottom:48px;transform:rotate(-1.5deg);font:600 1.3rem 'Bricolage Grotesque',sans-serif}
+.ticker div{display:inline-block;animation:run 25s linear infinite}@keyframes run{to{transform:translateX(-50%)}}
+ol{padding-left:20px}li{margin:10px 0}
+.pick{display:flex;gap:18px;align-items:center}.pick .face{width:76px}
+:root[data-theme=dark]{--ink:#f1efff;--paper:#141329;--card:#24223f;--shadow:#000;--dot:#ffffff14;color-scheme:dark}
+input{background:var(--card);color:var(--ink)}
+#log p.me{background:#1d1b3a;color:#fff}:root[data-theme=dark] #log p.me{background:#5b4bd6}
+.ticker{background:#1d1b3a}:root[data-theme=dark] .ticker{background:#2d2a55}
+.demo span:nth-child(2){color:#1d1b3a}
+#theme{position:fixed;top:12px;right:12px;z-index:5;width:64px;height:34px;padding:0;border-radius:20px;background:var(--card)}
+#theme i{display:block;width:24px;height:24px;margin-left:3px;border-radius:50%;background:var(--sun);transition:transform .35s,box-shadow .35s}
+#theme[aria-checked=true] i{transform:translateX(30px);background:transparent;box-shadow:inset -8px -5px 0 #f1efff}
+#home{max-width:960px}#levels{display:flex;gap:8px;margin:16px 0}#levels button{background:var(--card);color:var(--ink)}#levels [aria-pressed=true]{background:var(--sun);color:#1d1b3a}
+#list,.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+#list .pick{flex-direction:column;text-align:center;margin:0;padding:40px 20px 24px;min-height:400px}#list .face{transform:scale(1.5);margin-bottom:24px}#list em{font-size:1.2rem}#list small{margin-top:auto}
+.cols>div{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:16px}.cols{margin-bottom:40px}
+#checks{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px}#checks span{border:2px solid var(--ink);border-radius:20px;padding:4px 12px}#checks .done{background:var(--sun);color:#1d1b3a}
+footer{margin-top:48px;border-top:2px solid var(--ink);padding-top:16px}
+section:not([hidden]){animation:enter .4s ease-out}@keyframes enter{from{opacity:0}}
+#game{max-width:760px}
+#game header{position:sticky;top:8px;z-index:3;box-shadow:0 8px 24px #0003}#game header h2{margin:0}
+#checks span{font-size:.9rem;transition:background .3s}
+#log{min-height:220px}#log p{scroll-margin:220px 0 160px}
+#log .fb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;scroll-margin:220px 0 160px}
+.fb span{border-radius:20px;padding:2px 10px;border:1px solid var(--ink)}
+.fb .good{background:#bdf0d5;color:#10472b;border-color:#bdf0d5}.fb .bad{background:#ffd2cc;color:#7a1a10;border-color:#ffd2cc}
+#form{position:sticky;bottom:0;z-index:3;padding:12px 0}
+.stat{font:800 1.8rem 'Bricolage Grotesque',sans-serif}
+ol{list-style:none;padding:0;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+ol li{counter-increment:s;margin:0;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:16px}
+ol li:before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--sun);color:#1d1b3a;font-weight:600;margin-bottom:8px}
+@media(max-width:600px){main{padding-top:56px}#game header{position:static}.face{width:56px;height:56px;zoom:.75}h1{font-size:2.6rem}}
+.art{display:block;flex:none;width:84px;height:84px}.art svg{width:100%;height:100%;display:block}
+body{background:radial-gradient(circle at 8% 6%,#5b4bd655,transparent 32%),radial-gradient(circle at 95% 22%,#e8503a45,transparent 30%),radial-gradient(circle at 25% 90%,#0f8b7e45,transparent 34%),radial-gradient(var(--dot) 1.5px,transparent 2px) 0 0/22px 22px,var(--paper);background-attachment:fixed}
+.hero h1{background:linear-gradient(100deg,var(--ink) 35%,#7d6cff,#e8503a);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:6px}
+.cast{display:flex;justify-content:center;align-items:flex-end;margin-bottom:24px}
+.cast .art{width:120px;height:120px;margin:0 -8px;animation:bob 3.5s ease-in-out infinite;filter:drop-shadow(0 10px 12px #0004)}
+.cast .art:nth-child(2){width:160px;height:160px;z-index:1;animation-delay:.5s}.cast .art:nth-child(3){animation-delay:1s}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;background:var(--sun);color:#1d1b3a;border-radius:20px;padding:20px;text-align:center;margin-bottom:48px;box-shadow:6px 6px 0 var(--shadow)}
+.stats b{display:block;font:800 2.8rem 'Bricolage Grotesque',sans-serif;line-height:1}
+[data-who]{text-align:center;box-shadow:6px 6px 0 var(--shadow)}[data-who] .art{width:120px;height:120px;margin:0 auto 12px}
+#list .art{width:170px;height:170px;margin-bottom:20px;filter:drop-shadow(0 12px 10px #0004);transition:transform .3s}#list .pick:hover .art{transform:translateY(-8px)}
+#list em{margin:14px 0}
+#home h1{text-align:center;font-size:clamp(2.6rem,5vw,4rem)}#levels,#about{justify-content:center;text-align:center}
+.think{animation:sway 1.2s ease-in-out infinite}
+#past details{background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:12px 16px;margin:10px 0}
+#past summary{cursor:pointer;font-weight:600}#past p{margin:8px 0}#past p.me{text-align:right}
+.confetti{position:fixed;top:-20px;z-index:9;width:9px;height:14px;pointer-events:none;animation:fall 2.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#mute{position:fixed;top:12px;right:88px;z-index:5;height:34px;padding:0 12px;font-size:.85rem}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .6s,transform .6s cubic-bezier(.3,1.4,.5,1)}.reveal.in{opacity:1;transform:none}
+.cols>.reveal:nth-child(2),ol .reveal:nth-child(2){transition-delay:.15s}.cols>.reveal:nth-child(3),ol .reveal:nth-child(3){transition-delay:.3s}
+#list .pick{animation:rise .5s cubic-bezier(.3,1.4,.5,1) backwards}@keyframes rise{from{opacity:0;transform:translateY(40px)}}
+.nod{animation:nod .6s}@keyframes nod{30%{transform:translateY(8px) scale(1.08)}60%{transform:translateY(-4px)}}
+.shake{animation:shake .5s}@keyframes shake{20%,60%{transform:translateX(-9px) rotate(-6deg)}40%,80%{transform:translateX(9px) rotate(6deg)}}
+.float{display:block;height:0;text-align:right;font-size:1.6rem;position:relative;top:-30px;animation:up 1.3s ease-out forwards}@keyframes up{to{transform:translateY(-28px);opacity:0}}
+button:active{filter:brightness(.9);translate:0 2px}
+#card:not([hidden]){animation:rise .6s cubic-bezier(.3,1.4,.5,1)}
+.demo span:nth-child(1){animation:say1 9s infinite both}@keyframes say1{0%,1%{opacity:0;transform:scale(.6)}7%,85%{opacity:1;transform:none}91%,100%{opacity:0}}
+.demo span:nth-child(2){animation:say2 9s infinite both}@keyframes say2{0%,14%{opacity:0;transform:scale(.6)}20%,85%{opacity:1;transform:none}91%,100%{opacity:0}}
+.demo span:nth-child(3){animation:say3 9s infinite both}@keyframes say3{0%,27%{opacity:0;transform:scale(.6)}33%,85%{opacity:1;transform:none}91%,100%{opacity:0}}
+.demo span:nth-child(4){animation:say4 9s infinite both}@keyframes say4{0%,40%{opacity:0;transform:scale(.6)}46%,85%{opacity:1;transform:none}91%,100%{opacity:0}}
+.meterrow{display:flex;align-items:center;gap:10px}.meterrow .bar{flex:1}#pct{font-size:1.15rem;min-width:3.2em;text-align:right}
+#checks{align-items:center;gap:4px 20px;margin-top:12px;padding:10px 16px;background:var(--card);border-radius:12px}
+#checks:before{content:"To win";font-weight:600}
+#checks span{border:0;border-radius:0;padding:0;background:none}
+#checks .done{background:none;color:#16885a;font-weight:600}:root[data-theme=dark] #checks .done{color:#7dffb0}
+#log p{white-space:pre-line}
+#past summary b{margin-right:12px}#past summary small{font-weight:400;opacity:.75}
+#past p{white-space:pre-line;width:fit-content;max-width:80%;padding:8px 14px;border-radius:14px;background:#8883;margin:8px 0}
+#past p.me{margin-left:auto;text-align:left;background:#5b4bd6;color:#fff}
+#auth{position:fixed;top:12px;right:200px;z-index:5;height:34px;padding:0 12px;font-size:.85rem}@media(max-width:600px){#auth{top:auto;bottom:80px;right:12px}}
+</style>
+<button id="theme" type="button" role="switch" aria-label="Dark theme"><i></i></button>
+<button id="mute" type="button" aria-pressed="false">Sound on</button>
+<button id="auth" type="button" hidden>Sign in with Google</button>
+<main>
+<section id="landing">
+<nav><b>PushBack</b></nav>
+<div class="hero">
+ <div><h1>Say it here before you say it for real.</h1>
+ <p>Rehearse with characters who dodge, stall and doubt you. Win them over, then see what worked.</p>
+ <button class="go">Pick a conversation</button></div>
+ <div><div class="cast" aria-hidden="true"></div><div class="demo" aria-hidden="true">
+  <span class="me">Sir, can I get two more days?</span>
+  <span>You've had three weeks.</span>
+  <span class="me">I've finished two parts. I can show you.</span>
+  <span>Hmm. Show me.</span>
+ </div></div>
+</div>
+<div class="ticker" aria-hidden="true"><div>"Ask your father." &nbsp; "Let's revisit next quarter." &nbsp; "You've had three weeks." &nbsp; "Ask your mother." &nbsp; "Who is paying?" &nbsp; "Ask your father." &nbsp; "Let's revisit next quarter." &nbsp; "You've had three weeks." &nbsp; "Ask your mother." &nbsp; "Who is paying?" &nbsp; </div></div>
+<div class="stats"><div><b>3</b>tough characters</div><div><b>3</b>difficulty levels</div><div><b>10</b>messages to win</div></div>
+<h2>Meet your opponents</h2><div class="cols"><div data-who="professor"><b>Prof. Rao</b><p>Has heard every excuse. Respects work you can show.</p></div><div data-who="parents"><b>Mom and Dad</b><p>Two voices, two different worries. Settle both.</p></div><div data-who="raise"><b>Meera</b><p>Warm, busy and very good at saying later.</p></div></div>
+<h2>Why they don't just say yes</h2><p>An illustration of the difference, written by hand.</p>
+<div class="cols"><div><b>A plain chatbot</b><p>"Please, I really need it."</p><p>"Of course, take another week!"</p></div>
+<div><b>PushBack</b><p>"Please, I really need it."</p><p>"Need isn't a reason. What have you finished?"</p></div></div>
+<h2>How it goes</h2>
+<ol><li><b>Choose your opponent.</b> A professor, your parents or your manager.</li>
+<li><b>Make your case.</b> You have 10 messages to earn their trust.</li>
+<li><b>Read your report card.</b> See which lines helped and which hurt.</li></ol>
+<button class="go">Start rehearsing</button>
+<footer>Made with Python, FastAPI and Groq.</footer>
+</section>
+<section id="home" hidden><p><button class="quiet" onclick="location.hash='';location.reload()">← Home</button></p><h1>Who are you facing?</h1><div id="levels"><button data-l="easy" aria-pressed="false">Easy</button><button data-l="realistic" aria-pressed="true">Realistic</button><button data-l="stubborn" aria-pressed="false">Stubborn</button></div><p id="about">Realistic: a sceptical, everyday opponent.</p><div id="list"></div>
+<h2 style="margin-top:40px">Past conversations</h2><div id="past"></div><button type="button" class="quiet" id="wipe">Clear history</button></section>
+<section id="game" hidden>
+<p><button class="quiet" onclick="location.hash='pick';location.reload()">← All conversations</button></p>
+<header><div class="face" id="face"><i></i></div><div style="flex:1"><h2 id="who"></h2><div id="goal"></div><div class="meterrow"><div class="bar" role="meter" aria-label="Trust" id="bar"><div id="trust"></div></div><b id="pct"></b></div><div id="info"></div></div></header>
+<div id="checks"></div>
+<div id="log" aria-live="polite"></div>
+<p><button type="button" id="hint">Give me a hint</button> <button type="button" id="opening">Suggest an opening</button> <span id="tip" aria-live="polite"></span></p>
+<form id="form"><input id="text" autocomplete="off" maxlength="600" placeholder="Make your case" aria-label="Your message" required><button id="send">Send</button></form>
+<div id="card" hidden></div>
+
+</section></main>
+<script>
+const $=id=>document.getElementById(id);let sid;const split=t=>String(t).replace(/\s*(?=(Mom|Dad):)/g,'\n').trim();
+function art(k,m){
+ const mouth=m==='sad'||m==='stern'?'q9 -8 18 0':m==='glad'?'q9 11 18 0':'h18', brow=m==='sad'?7:m==='stern'?-7:0;
+ const head=(t,skin,back,front,extra)=>`<g transform="${t}">${back}<circle cx="60" cy="62" r="34" fill="${skin}"/>${front}
+ <g fill="#1d1b3a"><circle cx="48" cy="60" r="3.5"/><circle cx="72" cy="60" r="3.5"/></g>
+ <g stroke="#1d1b3a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M41 ${50+brow/2}l13 ${-brow/2}M66 ${50-brow/2+brow/2}l13 ${brow/2}"/><path d="M51 80${mouth}"/></g>${extra}</g>`;
+ const prof=t=>head(t,'#c98a5e','',`<path d="M27 62q-4-22 12-31q-4 14-6 31zM93 62q4-22-12-31q4 14 6 31z" fill="#d9d9e3"/>`,`<g fill="none" stroke="#1d1b3a" stroke-width="2.5"><circle cx="48" cy="60" r="10"/><circle cx="72" cy="60" r="10"/><path d="M58 60h4"/></g><path d="M48 74q12-8 24 0q-12-2-24 0z" fill="#d9d9e3"/>`);
+ const mom=t=>head(t,'#d99a6c',`<circle cx="60" cy="24" r="14" fill="#2b1c24"/><circle cx="60" cy="58" r="39" fill="#2b1c24"/>`,`<path d="M27 55q8-30 33-27q25-3 33 27q-22-4-33-18q-11 14-33 18z" fill="#2b1c24"/>`,`<circle cx="60" cy="45" r="3" fill="#d6293e"/><circle cx="26" cy="74" r="4" fill="#ffc53d"/><circle cx="94" cy="74" r="4" fill="#ffc53d"/>`);
+ const dad=t=>head(t,'#b97a50','',`<path d="M27 56q0-34 36-32q30 0 30 32q-10-18-24-17q-22 6-42 17z" fill="#241a1a"/>`,`<path d="M46 75q14-10 28 0q-14-3-28 0z" fill="#241a1a"/>`);
+ const boss=t=>head(t,'#e0a878',`<path d="M20 92V58q2-40 40-40t40 40v34q-12 6-20-4H40q-8 10-20 4z" fill="#3a2230"/>`,`<path d="M27 54q6-28 36-28q26 2 30 28q-30 0-44-16q-6 12-22 16z" fill="#3a2230"/>`,`<circle cx="27" cy="72" r="3.5" fill="#fff"/><circle cx="93" cy="72" r="3.5" fill="#fff"/>`);
+ const body=k==='parents'?mom('translate(-6 28) scale(.68)')+dad('translate(46 28) scale(.68)'):(k==='raise'?boss:prof)('');
+ return `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="60" fill="#ffc53d"/>${body}</svg>`;
+}
+function theme(dark){document.documentElement.dataset.theme=dark?'dark':'light';$('theme').setAttribute('aria-checked',dark);try{localStorage.setItem('theme',dark?'dark':'light')}catch(e){}}
+let saved;try{saved=localStorage.getItem('theme')}catch(e){}
+theme(saved?saved==='dark':matchMedia('(prefers-color-scheme: dark)').matches);
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme!=='dark');
+const add=(t,tag='p',cls='')=>{const e=document.createElement(tag);e.textContent=split(t);e.className=cls;$('log').append(e);e.scrollIntoView({block:'nearest'});return e};
+async function api(url,body,onRetry){
+ for(let n=0;;n++){
+  let r;
+  try{r=await fetch(url,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){}
+  if(r&&r.ok)return r.json();
+  if(r&&r.status<500)throw Error((await r.json().catch(()=>({}))).detail||'Something went wrong. Try again.');
+  const wait=Math.min(3*2**n,20);
+  if(onRetry)onRetry(wait);
+  await new Promise(done=>setTimeout(done,wait*1000));
+ }
+}
+function thinking(){const d=add('','p','dots');d.setAttribute('aria-label','Typing');d.append(...[1,2,3].map(()=>document.createElement('i')));$('face').classList.add('think');return d}
+function lock(on){$('text').disabled=$('send').disabled=on}
+function mood(v){$('trust').style.width=v+'%';$('pct').textContent=v+'%';$('bar').setAttribute('aria-valuenow',v);$('face').className='art';$('face').innerHTML=art(key,v<40?'sad':v>65?'glad':'')}
+const NEED={honest:['Admit your part','Say what was your own fault.'],plan:['Give a dated plan','Name the next step and when.'],evidence:['Show evidence','Give a concrete fact or result.'],addresses_worry:['Answer their worry','Ask what concerns them, then answer it.']};
+const MOOD={easy:'glad',realistic:'',stubborn:'stern'};
+let level='realistic',cur,key,seen=[],trust=0;
+function best(){try{return JSON.parse(localStorage.getItem('best'))||{}}catch(e){return{}}}
+function save(won,used){const all=best(),old=all[key];if(won&&!(old&&old<=used)){all[key]=used;try{localStorage.setItem('best',JSON.stringify(all))}catch(e){}}}
+function checks(){$('checks').textContent='';[...cur.needs.map(n=>[NEED[n][0],seen.includes(n)]),['Reach 75 trust',trust>=75]].forEach(([t,ok])=>{const c=document.createElement('span');c.className=ok?'done':'';c.textContent=(ok?'✓ ':'○ ')+t;$('checks').append(c)})}
+document.querySelectorAll('#levels button').forEach(b=>b.onclick=()=>{level=b.dataset.l;document.querySelectorAll('#list .art').forEach(f=>f.innerHTML=art(f.dataset.k,MOOD[level]));$('about').textContent={easy:'Easy: starts warmer and trusts faster.',realistic:'Realistic: a sceptical, everyday opponent.',stubborn:'Stubborn: starts cold and questions everything.'}[level];document.querySelectorAll('#levels button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('hint').onclick=()=>{const n=cur.needs.find(n=>!seen.includes(n));$('tip').textContent=n?NEED[n][1]:'Stay specific and add no new excuses.'};
+$('opening').onclick=()=>{$('text').value=cur.line;$('text').focus()};
+api('/api/scenarios').then(all=>Object.entries(all).forEach(([k,s],i)=>{
+ const b=document.createElement('button');b.className='pick';b.style.animationDelay=i*.15+'s';b.style.setProperty('--c',s.color);
+ const f=document.createElement('span');f.className='art';f.dataset.k=k;f.innerHTML=art(k,MOOD[level]);b.append(f);
+ [['b',s.title],['span',s.who+': '+s.goal],['em','"'+s.dodge+'"'],['small',s.rating+'. '+(best()[k]?'Best: won in '+best()[k]+' messages':'Not won yet')]].forEach(([tag,t])=>{const e=document.createElement(tag);e.textContent=t;b.append(e)});
+ $('list').append(b);
+ b.onclick=async()=>{b.disabled=true;sid=(await api('/api/start',{scenario:k,level})).session;cur=s;key=k;seen=[];trust=s.start+{easy:10,realistic:0,stubborn:-10}[level];
+  document.body.style.setProperty('--c',s.color);$('home').hidden=true;$('game').hidden=false;scrollTo(0,0);
+  $('who').textContent=s.who;$('goal').textContent=s.goal;$('info').textContent='10 messages to win them over';mood(trust);checks();add(s.opener);rec={id:crypto.randomUUID(),title:s.title,who:s.who,level,when:Date.now(),lines:[['them',s.opener]]}}
+}));
+document.querySelectorAll('[data-who]').forEach(d=>{const a=document.createElement('span');a.className='art';a.innerHTML=art(d.dataset.who,'');d.prepend(a)});
+['professor','parents','raise'].forEach((k,i)=>{const a=document.createElement('span');a.className='art';a.innerHTML=art(k,['sad','','glad'][i]);document.querySelector('.cast').append(a)});
+let rec,sure=false;
+function past(){if(user)return cloud;try{return JSON.parse(localStorage.getItem('past'))||[]}catch(e){return[]}}
+function keep(){if(user){cloud=[rec,...cloud.filter(x=>x.id!==rec.id)];sb.from('chats').upsert({id:rec.id,data:rec,updated_at:new Date().toISOString()}).then(r=>{if(r.error)$('info').textContent='Could not save this chat.'});return}try{localStorage.setItem('past',JSON.stringify([rec,...past().filter(x=>x.id!==rec.id)].slice(0,20)))}catch(e){}}
+function history(){const box=$('past'),all=past();box.textContent=all.length?'':'Nothing yet. Your conversations will appear here.';$('wipe').hidden=!all.length;
+ all.forEach(c=>{const d=document.createElement('details'),m=document.createElement('summary');
+  const name=document.createElement('b'),info=document.createElement('small');name.textContent=c.title;
+  info.textContent=[c.level[0].toUpperCase()+c.level.slice(1),{won:'Won',lost:'Lost',playing:'Unfinished'}[c.status],c.trust+'% trust',new Date(c.when).toLocaleString()].join(' · ');m.append(name,info);d.append(m);
+  const line=(t,cls)=>{const p=document.createElement('p');p.textContent=split(t);p.className=cls||'';d.append(p)};
+  c.lines.forEach(([who,t])=>line(who==='me'||/^(Mom|Dad):/.test(t)?t:(c.who||'Them')+': '+t,who));
+  if(c.report)line('Feedback: '+['summary','worked','hurt','try_this'].map(k=>c.report[k]||'').join(' '));
+  box.append(d)})}
+$('wipe').onclick=()=>{if(!sure){sure=true;$('wipe').textContent='Press again to delete all';return}if(user){sb.from('chats').delete().eq('user_id',user.id).then();cloud=[]}else{try{localStorage.removeItem('past')}catch(e){}}sure=false;$('wipe').textContent='Clear history';history()};
+history();
+function party(){for(let i=0;i<90;i++){const c=document.createElement('i');c.className='confetti';c.style.cssText=`left:${Math.random()*100}vw;background:${['#ffc53d','#5b4bd6','#e8503a','#0f8b7e'][i%4]};animation-delay:${Math.random()*.8}s`;document.body.append(c);setTimeout(()=>c.remove(),4000)}}
+let ac,muted=false;try{muted=localStorage.getItem('muted')==='1'}catch(e){}
+function label(){$('mute').textContent=muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',muted)}
+$('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('muted',muted?'1':'0')}catch(e){}label()};label();
+function chime(won){if(muted||!ac)return;(won?[523,659,784,1047]:[392,330,262]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*(won?.13:.25);
+ o.type=won?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.5)})}
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function react(n){if(!n||calm)return;$('face').classList.add(n>0?'nod':'shake');
+ const t=document.createElement('b');t.textContent=(n>0?'+':'')+n;t.className='float';t.style.color=n>0?'#7dffb0':'#ffb3a8';$('bar').before(t);setTimeout(()=>t.remove(),1400)}
+if(!calm){const seeIt=new IntersectionObserver(list=>list.forEach(x=>{if(!x.isIntersecting)return;x.target.classList.add('in');seeIt.unobserve(x.target);
+  x.target.matches('.stats')&&x.target.querySelectorAll('b').forEach(b=>{const end=+b.textContent,from=performance.now();
+   const tick=now=>{const p=Math.max(0,Math.min(1,(now-from)/900));b.textContent=Math.round(end*p);if(p<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)})}),{threshold:.2});
+ document.querySelectorAll('#landing h2,#landing .cols>div,#landing ol li,.stats').forEach(e=>{e.classList.add('reveal');seeIt.observe(e)})}
+let sb,user,cloud=[];
+fetch('/api/config').then(r=>r.json()).then(cfg=>{if(!cfg.url||!cfg.key)return;
+ const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+ tag.onload=()=>{sb=supabase.createClient(cfg.url,cfg.key);$('auth').hidden=false;
+  $('auth').onclick=()=>user?sb.auth.signOut():sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});
+  sb.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{user=session&&session.user;$('auth').textContent=user?'Sign out':'Sign in with Google';
+   cloud=user?((await sb.from('chats').select('data').order('updated_at',{ascending:false}).limit(20)).data||[]).map(x=>x.data):[];history()}))};
+ document.head.append(tag)});
+function showPick(){$('landing').hidden=true;$('home').hidden=false;scrollTo(0,0)}
+document.querySelectorAll('.go').forEach(b=>b.onclick=showPick);
+if(location.hash==='#pick')showPick();
+$('form').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim();if(!text||$('send').disabled)return;
+ try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+ lock(true);const mine=add(text,'p','me');$('text').value='';const dots=thinking();
+ try{const r=await api('/api/turn',{session:sid,text},wait=>$('info').textContent='Still waiting. Trying again in '+wait+' seconds.');
+  dots.remove();
+  const fb=add('','small','fb'),gain=r.trust-trust,chip=(t,c)=>{const e=document.createElement('span');e.textContent=t;e.className=c;fb.append(e)};
+  r.signals.forEach(x=>chip(x.replaceAll('_',' '),['vague','pushy','contradiction','shifting_story'].includes(x)?'bad':'good'));
+  chip((gain>0?'+':'')+gain+' trust',gain<0?'bad':gain>0?'good':'');
+  add(r.reply);mood(r.trust);react(gain);sid=r.session;seen=r.seen;trust=r.trust;checks();rec.lines.push(['me',text],['them',r.reply]);rec.status=r.status;rec.trust=r.trust;keep();if(r.status!=='playing')save(r.status==='won',10-r.left);$('info').textContent=r.left+' messages left';
+  if(r.status!=='playing')chime(r.status==='won');
+  if(r.status==='won')party();
+  if(r.status!=='playing'){$('form').hidden=true;report(r.status)}}
+ catch(err){dots.remove();$('face').classList.remove('think');mine.remove();$('text').value=text;$('info').textContent=err.message}
+ lock(false);$('text').focus()};
+async function report(status){const c=$('card');c.hidden=false;c.textContent='Writing your report card...';
+ try{const r=await api('/api/coach',{session:sid},wait=>c.textContent='Still writing your report. Trying again in '+wait+' seconds.');c.textContent='';
+  rec.report=r;keep();
+  const h=document.createElement('h2');h.textContent=status==='won'?'You got it':'Not this time';c.append(h);
+  const n=document.createElement('p');n.className='stat';n.textContent=trust+' / 100 trust at the end';c.append(n);
+  const again=document.createElement('button');again.textContent='Try another round';again.onclick=()=>{location.hash='pick';location.reload()};setTimeout(()=>c.append(again));
+  [['summary','What happened'],['worked','What worked'],['hurt','What hurt'],['try_this','Try saying']].forEach(([k,label])=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=label+': ';p.append(b,r[k]||'');c.append(p)})}
+ catch(err){c.textContent=err.message;const b=document.createElement('button');b.textContent='Retry report';b.onclick=()=>report(status);c.append(b)}}
+</script></html>
