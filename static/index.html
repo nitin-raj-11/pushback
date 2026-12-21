@@ -151,7 +151,7 @@ button:active{filter:brightness(.9);translate:0 2px}
 <li><b>Make your case.</b> You have 10 messages to earn their trust.</li>
 <li><b>Read your report card.</b> See which lines helped and which hurt.</li></ol>
 <button class="go">Start rehearsing</button>
-<footer>Made with Python, FastAPI and Groq.</footer>
+<footer>Built by: add your team names here. Made with Python, FastAPI and Groq.</footer>
 </section>
 <section id="home" hidden><p><button class="quiet" onclick="location.hash='';location.reload()">← Home</button></p><h1>Who are you facing?</h1><div id="levels"><button data-l="easy" aria-pressed="false">Easy</button><button data-l="realistic" aria-pressed="true">Realistic</button><button data-l="stubborn" aria-pressed="false">Stubborn</button></div><p id="about">Realistic: a sceptical, everyday opponent.</p><div id="list"></div>
 <h2 style="margin-top:40px">Past conversations</h2><div id="past"></div><button type="button" class="quiet" id="wipe">Clear history</button></section>
@@ -166,7 +166,7 @@ button:active{filter:brightness(.9);translate:0 2px}
 
 </section></main>
 <script>
-const $=id=>document.getElementById(id);let sid;const split=t=>String(t).replace(/\s*(?=(Mom|Dad):)/g,'\n').trim();
+const $=id=>document.getElementById(id);let sid,sb,user,cloud=[];const split=t=>String(t).replace(/\s*(?=(Mom|Dad):)/g,'\n').trim();
 function art(k,m){
  const mouth=m==='sad'||m==='stern'?'q9 -8 18 0':m==='glad'?'q9 11 18 0':'h18', brow=m==='sad'?7:m==='stern'?-7:0;
  const head=(t,skin,back,front,extra)=>`<g transform="${t}">${back}<circle cx="60" cy="62" r="34" fill="${skin}"/>${front}
@@ -244,7 +244,6 @@ if(!calm){const seeIt=new IntersectionObserver(list=>list.forEach(x=>{if(!x.isIn
   x.target.matches('.stats')&&x.target.querySelectorAll('b').forEach(b=>{const end=+b.textContent,from=performance.now();
    const tick=now=>{const p=Math.max(0,Math.min(1,(now-from)/900));b.textContent=Math.round(end*p);if(p<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)})}),{threshold:.2});
  document.querySelectorAll('#landing h2,#landing .cols>div,#landing ol li,.stats').forEach(e=>{e.classList.add('reveal');seeIt.observe(e)})}
-let sb,user,cloud=[];
 fetch('/api/config').then(r=>r.json()).then(cfg=>{if(!cfg.url||!cfg.key)return;
  const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
  tag.onload=()=>{sb=supabase.createClient(cfg.url,cfg.key);$('auth').hidden=false;
