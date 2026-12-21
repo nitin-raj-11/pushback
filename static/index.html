@@ -128,7 +128,7 @@ button:active{filter:brightness(.9);translate:0 2px}
 #banner{margin:0 -20px 6px;padding:20px;text-align:center;color:#fff;background:linear-gradient(120deg,#5b4bd6,#e8503a 60%,#ffc53d)}
 #trio{display:flex;justify-content:center;gap:6px;margin-bottom:10px}#trio .art{width:68px;height:68px;animation:bob 3s ease-in-out infinite}#trio .art:nth-child(2){animation-delay:.4s}#trio .art:nth-child(3){animation-delay:.8s}
 #login #uname,#login #pass{padding-left:48px;background:var(--card) 14px center/22px no-repeat}#login #uname{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d6cff' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 4-6 8-6s8 2 8 6'/%3E%3C/svg%3E")}#login #pass{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d6cff' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}
-#creds button[value=up]{background:#0f8b7e;color:#fff}#google{background:#5b4bd6;color:#fff}
+#creds button[value=up]{background:#0f8b7e;color:#fff}#google{background:#fff;color:#1f1f1f}:root[data-theme=dark] #google{background:#131314;color:#e3e3e3}
 #creds #close{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;border-radius:50%;background:#fff}
 </style>
 <button id="theme" type="button" role="switch" aria-label="Dark theme"><i></i></button>
@@ -139,7 +139,7 @@ button:active{filter:brightness(.9);translate:0 2px}
 <input id="pass" type="password" placeholder="Password (6 or more)" autocomplete="current-password" minlength="6" required>
 <p id="lerr" role="alert"></p>
 <button value="in">Sign in</button> <button value="up">Create account</button>
-<hr><button type="button" id="google">Continue with Google</button> <button type="button" id="close" aria-label="Close">✕</button></form></dialog>
+<hr><button type="button" id="google"><img src="/static/google.png" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:10px" onerror="this.remove()">Continue with Google</button> <button type="button" id="close" aria-label="Close">✕</button></form></dialog>
 <main>
 <section id="landing">
 <nav><b>PushBack</b></nav>
