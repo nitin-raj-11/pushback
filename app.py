@@ -12,7 +12,8 @@ from scenarios import SCENARIOS
 
 load_dotenv()
 client = OpenAI(base_url=os.getenv("LLM_BASE_URL"), api_key=os.getenv("LLM_API_KEY"), timeout=25, max_retries=0)
-app, BASE = FastAPI(), Path(__file__).parent
+app= FastAPI()
+BASE= Path(__file__).parent
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 KEY = (os.getenv("SECRET_KEY") or secrets.token_hex(32)).encode()
 
