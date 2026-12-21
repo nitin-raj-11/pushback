@@ -122,10 +122,17 @@ button:active{filter:brightness(.9);translate:0 2px}
 #past p{white-space:pre-line;width:fit-content;max-width:80%;padding:8px 14px;border-radius:14px;background:#8883;margin:8px 0}
 #past p.me{margin-left:auto;text-align:left;background:#5b4bd6;color:#fff}
 #auth{position:fixed;top:12px;right:200px;z-index:5;height:34px;padding:0 12px;font-size:.85rem}@media(max-width:600px){#auth{top:auto;bottom:80px;right:12px}}
+#login{background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:16px;width:min(360px,90vw)}#login::backdrop{background:#0008}#login input{display:block;width:100%;margin:8px 0}
 </style>
 <button id="theme" type="button" role="switch" aria-label="Dark theme"><i></i></button>
 <button id="mute" type="button" aria-pressed="false">Sound on</button>
-<button id="auth" type="button" hidden>Sign in with Google</button>
+<button id="auth" type="button" hidden>Sign in</button>
+<dialog id="login"><form id="creds"><h2>Sign in</h2>
+<input id="uname" placeholder="Username" autocomplete="username" pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or _" required>
+<input id="pass" type="password" placeholder="Password (6 or more)" autocomplete="current-password" minlength="6" required>
+<p id="lerr" role="alert"></p>
+<button value="in">Sign in</button> <button value="up">Create account</button>
+<hr><button type="button" id="google">Continue with Google</button> <button type="button" id="close">Cancel</button></form></dialog>
 <main>
 <section id="landing">
 <nav><b>PushBack</b></nav>
@@ -220,8 +227,10 @@ document.querySelectorAll('[data-who]').forEach(d=>{const a=document.createEleme
 ['professor','parents','raise'].forEach((k,i)=>{const a=document.createElement('span');a.className='art';a.innerHTML=art(k,['sad','','glad'][i]);document.querySelector('.cast').append(a)});
 let rec,sure=false;
 function past(){if(user)return cloud;try{return JSON.parse(localStorage.getItem('past'))||[]}catch(e){return[]}}
-function keep(){if(user){cloud=[rec,...cloud.filter(x=>x.id!==rec.id)];sb.from('chats').upsert({id:rec.id,data:rec,updated_at:new Date().toISOString()}).then(r=>{if(r.error)$('info').textContent='Could not save this chat.'});return}try{localStorage.setItem('past',JSON.stringify([rec,...past().filter(x=>x.id!==rec.id)].slice(0,20)))}catch(e){}}
-function history(){const box=$('past'),all=past();box.textContent=all.length?'':'Nothing yet. Your conversations will appear here.';$('wipe').hidden=!all.length;
+function keep(){if(sb&&!user)return;if(user){cloud=[rec,...cloud.filter(x=>x.id!==rec.id)];sb.from('chats').upsert({id:rec.id,data:rec,updated_at:new Date().toISOString()}).then(r=>{if(r.error)$('info').textContent='Could not save this chat.'});return}try{localStorage.setItem('past',JSON.stringify([rec,...past().filter(x=>x.id!==rec.id)].slice(0,20)))}catch(e){}}
+function history(){const box=$('past');
+ if(sb&&!user){box.textContent='';const b=document.createElement('button');b.textContent='Sign in to view past conversations';b.onclick=()=>$('login').showModal();box.append(b);$('wipe').hidden=true;return}
+ const all=past();box.textContent=all.length?'':'Nothing yet. Your conversations will appear here.';$('wipe').hidden=!all.length;
  all.forEach(c=>{const d=document.createElement('details'),m=document.createElement('summary');
   const name=document.createElement('b'),info=document.createElement('small');name.textContent=c.title;
   info.textContent=[c.level[0].toUpperCase()+c.level.slice(1),{won:'Won',lost:'Lost',playing:'Unfinished'}[c.status],c.trust+'% trust',new Date(c.when).toLocaleString()].join(' · ');m.append(name,info);d.append(m);
@@ -247,8 +256,15 @@ if(!calm){const seeIt=new IntersectionObserver(list=>list.forEach(x=>{if(!x.isIn
 fetch('/api/config').then(r=>r.json()).then(cfg=>{if(!cfg.url||!cfg.key)return;
  const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
  tag.onload=()=>{sb=supabase.createClient(cfg.url,cfg.key);$('auth').hidden=false;
-  $('auth').onclick=()=>user?sb.auth.signOut():sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});
-  sb.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{user=session&&session.user;$('auth').textContent=user?'Sign out':'Sign in with Google';
+  $('auth').onclick=()=>user?sb.auth.signOut():$('login').showModal();
+  $('close').onclick=()=>$('login').close();
+  $('google').onclick=()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});
+  $('creds').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='Please wait...';
+   const creds={email:$('uname').value.toLowerCase()+'@users.pushback-red.vercel.app',password:$('pass').value};
+   const {data,error}=e.submitter&&e.submitter.value==='up'?await sb.auth.signUp(creds):await sb.auth.signInWithPassword(creds);
+   if(error||!data.session){$('lerr').textContent=error?error.message.replace(/email/gi,'username'):'Account created, but sign-in is blocked. Turn off email confirmation in Supabase.';return}
+   $('lerr').textContent='';$('creds').reset();$('login').close()};
+  sb.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{user=session&&session.user;$('auth').textContent=user?'Sign out':'Sign in';
    cloud=user?((await sb.from('chats').select('data').order('updated_at',{ascending:false}).limit(20)).data||[]).map(x=>x.data):[];history()}))};
  document.head.append(tag)});
 function showPick(){$('landing').hidden=true;$('home').hidden=false;scrollTo(0,0)}
