@@ -12,8 +12,8 @@ from scenarios import SCENARIOS
 
 load_dotenv()
 client = OpenAI(base_url=os.getenv("LLM_BASE_URL"), api_key=os.getenv("LLM_API_KEY"), timeout=25, max_retries=0)
-app= FastAPI()
-BASE= Path(__file__).parent
+app = FastAPI()
+BASE = Path(__file__).parent
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 KEY = (os.getenv("SECRET_KEY") or secrets.token_hex(32)).encode()
 
@@ -60,7 +60,10 @@ Return only JSON: {{"reply": str, "signals": [str], "claim": str}}"""
 
 COACH = """You coach negotiation. The user's goal: {goal}. Outcome: {status}.
 Using only the transcript, return only JSON: {{"summary": str, "worked": str, "hurt": str, "try_this": str}}.
-Quote the user's own words in "worked" and "hurt" (say so if nothing fits). "try_this" is one better line. Be brief and kind."""
+Speak directly to the user as "you", never as "the user". Quote their own words in "worked" and "hurt" (say so if nothing fits).
+"try_this" must be ONE line the USER could say next, in the first person, spoken TO the other character, using details from the chat.
+It is never a line the character would say and never a question asking the user for information. Example: "I've finished 4 of 6 modules and will submit the rest by Friday 5 pm."
+Be brief and kind."""
 
 def ask(system, messages):
     extra = {}
