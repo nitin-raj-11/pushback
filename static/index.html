@@ -189,7 +189,8 @@ main{padding:50px 16px 8px}
 #pbtn{position:fixed;top:12px;right:300px;z-index:5;height:34px;padding:0 12px;font-size:.85rem}#card button{margin:4px 8px 4px 0}
 @media(max-width:600px){#topbar>button{padding:0 8px;font-size:.75rem}#topbar{gap:6px}}
 .av svg{width:100%;height:100%;display:block}.nrow{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.nrow b{font:800 1.5rem 'Bricolage Grotesque',sans-serif}.nrow input{flex:1;min-width:160px}
-#logo{height:48px;width:auto;display:block}:root[data-theme=dark] #logo{background:#fff;border-radius:14px;padding:4px 12px}@media(max-width:600px){#logo{height:28px}:root[data-theme=dark] #logo{padding:3px 8px;border-radius:10px}}
+.logo{height:64px;width:auto;display:block}.logo.dk{display:none}:root[data-theme=dark] .logo.lg{display:none}:root[data-theme=dark] .logo.dk{display:block}@media(max-width:600px){.logo{height:44px}}@media(max-height:500px) and (orientation:landscape){.logo{height:38px}}
+.arow{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.av{display:block;border:2px solid var(--ink)}.av.big{width:96px;height:96px}
 </style>
 <div id="tools"></div>
 <dialog id="login"><form id="creds"><div id="banner"><div id="trio" aria-hidden="true"></div><h2>Ready to push back?</h2><p>Sign in to keep your conversations.</p></div>
@@ -201,7 +202,7 @@ main{padding:50px 16px 8px}
 <div id="topbar"><button id="pbtn" type="button">Profile</button><button id="auth" type="button" hidden>Sign in</button><button id="mute" type="button" aria-pressed="false">Sound on</button><button id="theme" type="button" role="switch" aria-label="Dark theme"><i></i></button></div>
 <main>
 <section id="landing">
-<nav><img id="logo" src="/static/logo.png" alt="PushBack" width="960" height="205"></nav>
+<nav><img class="logo lg" src="/static/logo-light.png" alt="PushBack" width="1000" height="199"><img class="logo dk" src="/static/logo-dark.png" alt="PushBack" width="1000" height="199"></nav>
 <div class="hero">
  <div><h1>Say it here before you say it for real.</h1>
  <p>Rehearse with characters who dodge, stall and doubt you. Win them over, then see what worked.</p>
@@ -339,7 +340,7 @@ Promise.all([fetch('/api/config').then(r=>r.json()),lib]).then(([cfg])=>{if(!cfg
   sb.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{user=session&&session.user;setp('authhint',user?'in':'out');$('auth').textContent=user?'Sign out':'Sign in';
    cloud=user?((await sb.from('chats').select('data').order('updated_at',{ascending:false}).limit(500)).data||[]).map(x=>x.data):[];history();if(!$('profile').hidden)profile()}))}).catch(()=>{});
 ['professor','parents','raise'].forEach(k=>{const a=document.createElement('span');a.className='art';a.innerHTML=art(k,'glad');$('trio').append(a)});
-let editing=false;
+let editing=false,editingAv=false,tmpAv='fox';
 const AVA=(()=>{const w=(bg,body)=>`<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="60" fill="${bg}"/>${body}</svg>`,e=(x,y,r=3.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#1d1b3a"/>`;return{
  fox:w('#ffd9b8',`<path d="M30 48L38 12L62 38zM90 48L82 12L58 38z" fill="#e8703a"/><circle cx="60" cy="68" r="34" fill="#f08a4b"/><ellipse cx="60" cy="82" rx="21" ry="14" fill="#fff"/>${e(48,62)}${e(72,62)}<circle cx="60" cy="75" r="4.5" fill="#1d1b3a"/>`),
  robot:w('#bfe3f5',`<path d="M60 30V18" stroke="#1d1b3a" stroke-width="3"/><circle cx="60" cy="15" r="5" fill="#e8503a"/><rect x="18" y="52" width="10" height="20" rx="4" fill="#7b8fa3"/><rect x="92" y="52" width="10" height="20" rx="4" fill="#7b8fa3"/><rect x="28" y="30" width="64" height="58" rx="14" fill="#9fb4c7"/><rect x="36" y="42" width="48" height="28" rx="8" fill="#1d1b3a"/><circle cx="50" cy="56" r="5" fill="#7dffb0"/><circle cx="70" cy="56" r="5" fill="#7dffb0"/><path d="M48 80h24" stroke="#1d1b3a" stroke-width="3" stroke-linecap="round"/>`),
@@ -359,8 +360,12 @@ function profile(){['landing','home','game'].forEach(i=>$(i).hidden=true);$('pro
  const gate=sb&&!user;$('pbody').hidden=gate;$('pgate').hidden=!gate;
  if(gate){$('pgate').textContent='';const b=document.createElement('button');b.textContent='Sign in to see your profile';b.onclick=()=>$('login').showModal();$('pgate').append(b);return}
  const st=stats(),av=AVA[getp('avatar','fox')]?getp('avatar','fox'):'fox';$('pwho').textContent='';
- Object.keys(AVA).forEach(k=>{const b=document.createElement('button');b.className='av';b.setAttribute('aria-pressed',k===av);b.setAttribute('aria-label','Avatar '+k);b.innerHTML=AVA[k];b.onclick=()=>{setp('avatar',k);profile()};$('pwho').append(b)});
- const row=document.createElement('div'),mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=f;return x};row.className='nrow';
+ const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=f;return x},ar=document.createElement('div');ar.className='arow';
+ if(editingAv){Object.keys(AVA).forEach(k=>{const b=document.createElement('button');b.className='av';b.setAttribute('aria-pressed',k===tmpAv);b.setAttribute('aria-label','Avatar '+k);b.innerHTML=AVA[k];b.onclick=()=>{tmpAv=k;profile()};ar.append(b)});
+  ar.append(mk('Save',()=>{setp('avatar',tmpAv);editingAv=false;profile()}),mk('Cancel',()=>{editingAv=false;profile()}))}
+ else{const b=document.createElement('div');b.className='av big';b.setAttribute('aria-pressed','true');b.innerHTML=AVA[av];ar.append(b,mk('Edit picture',()=>{editingAv=true;tmpAv=av;profile()}))}
+ $('pwho').append(ar);
+ const row=document.createElement('div');row.className='nrow';
  if(editing){const i=document.createElement('input'),save=()=>{setp('pname',i.value.trim());editing=false;profile()};i.value=getp('pname','');i.maxLength=20;i.placeholder='Your display name';i.setAttribute('aria-label','Display name');
   i.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape'){editing=false;profile()}};row.append(i,mk('Save',save),mk('Cancel',()=>{editing=false;profile()}));setTimeout(()=>i.focus())}
  else{const n=document.createElement('b');n.textContent=getp('pname','')||'Unnamed player';row.append(n,mk('Edit',()=>{editing=true;profile()}))}
@@ -376,7 +381,8 @@ async function shareCard(o,dl){const c=document.createElement('canvas');c.width=
  await document.fonts.ready;
  const img=new Image(),svg=(AVA[o.who]||art(o.who,o.mood)).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" ');
  await new Promise(r=>{img.onload=r;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
- x.drawImage(img,380,150,320,320);x.textAlign='center';x.fillStyle='#fff';
+ const lg=new Image();await new Promise(r=>{lg.onload=lg.onerror=r;lg.src='/static/logo-dark.png'});if(lg.width)x.drawImage(lg,330,40,420,Math.round(420*lg.height/lg.width));
+ x.drawImage(img,380,160,320,320);x.textAlign='center';x.fillStyle='#fff';
  x.font="800 56px 'Bricolage Grotesque',sans-serif";x.fillText(o.head,540,570);
  x.font="800 150px 'Bricolage Grotesque',sans-serif";x.fillStyle='#ffc53d';x.fillText(o.big,540,730);
  x.fillStyle='#fff';x.font="600 40px 'DM Sans',sans-serif";o.lines.forEach((t,i)=>x.fillText(t,540,820+i*56));
