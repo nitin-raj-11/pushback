@@ -146,9 +146,9 @@ button:active{filter:brightness(.9);translate:0 2px}
  .ticker{font-size:1rem}.demo span{font-size:.95rem}
 }
 @media(max-width:600px){
-#bar{position:absolute;top:10px;right:10px;display:flex;gap:8px;align-items:center;z-index:5}
-#bar>button{position:static;height:34px;padding:0 10px;font-size:.8rem}
-#bar>#theme{width:34px;padding:0;border-radius:50%;display:grid;place-items:center}#theme i,#theme[aria-checked=true] i{margin:0;width:20px;height:20px;transform:none}
+#topbar{position:absolute;top:10px;right:10px;display:flex;gap:8px;align-items:center;z-index:5}
+#topbar>button{position:static;height:34px;padding:0 10px;font-size:.8rem}
+#topbar>#theme{width:34px;padding:0;border-radius:50%;display:grid;place-items:center}#theme i,#theme[aria-checked=true] i{margin:0;width:20px;height:20px;transform:none}
 nav{font-size:1.25rem}
 .hero{padding:24px 0;gap:28px}.cast .art{width:84px;height:84px}.cast .art:nth-child(2){width:112px;height:112px}
 .stats b{font-size:2rem}.stats{padding:14px 8px;font-size:.85rem}
@@ -161,6 +161,23 @@ nav{font-size:1.25rem}
 #form{padding-bottom:max(12px,env(safe-area-inset-bottom))}#hint,#opening{font-size:.85rem}
 #past summary small{display:block;margin-top:2px}.ticker{font-size:1rem}
 }
+@media(max-height:500px) and (orientation:landscape){
+#topbar{position:absolute;top:8px;right:10px;display:flex;gap:8px;align-items:center;z-index:5}
+#topbar>button{position:static;height:34px;padding:0 10px;font-size:.8rem}
+#topbar>#theme{width:34px;padding:0;border-radius:50%;display:grid;place-items:center}#theme i,#theme[aria-checked=true] i{margin:0;width:20px;height:20px;transform:none}
+main{padding:50px 16px 8px}
+.hero{padding:12px 0;gap:20px}.hero h1{font-size:2.2rem}.cast{display:none}
+#login #banner p,#login #trio{display:none}#login #banner{padding:10px}
+#game{position:relative;max-width:none;display:grid;grid-template-columns:240px 1fr;gap:8px 16px;align-items:start}
+#game>p:first-child{position:absolute;top:-44px;left:0;margin:0}#game>p:first-child button{padding:4px 12px;font-size:.85rem}
+#game header{grid-column:1;grid-row:1;position:static;padding:10px;gap:10px}
+#game header .art{width:48px;height:48px}#game h2{font-size:1.1rem}#goal{font-size:.8rem;line-height:1.2}#info{display:none}
+#checks{grid-column:1;grid-row:2;margin:0;padding:8px 10px;font-size:.8rem;flex-direction:column;align-items:flex-start;gap:2px}
+#game>p:nth-of-type(2){grid-column:1;grid-row:3;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+#log{grid-column:2;grid-row:1/4;padding:0;min-height:0}#log p{padding:8px 12px}
+#form{grid-column:2;grid-row:4;padding:6px 0}#form input,#form button{padding:8px 12px}#card{grid-column:2}
+#hint,#opening{padding:6px 10px;font-size:.8rem}
+}
 </style>
 <div id="tools"></div>
 <dialog id="login"><form id="creds"><div id="banner"><div id="trio" aria-hidden="true"></div><h2>Ready to push back?</h2><p>Sign in to keep your conversations.</p></div>
@@ -169,7 +186,7 @@ nav{font-size:1.25rem}
 <p id="lerr" role="alert"></p>
 <button value="in">Sign in</button> <button value="up">Create account</button>
 <hr><button type="button" id="google"><img src="/static/google.png" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:10px" onerror="this.remove()">Continue with Google</button> <button type="button" id="close" aria-label="Close">✕</button></form></dialog>
-<div id="bar"><button id="auth" type="button" hidden>Sign in</button><button id="mute" type="button" aria-pressed="false">Sound on</button><button id="theme" type="button" role="switch" aria-label="Dark theme"><i></i></button></div>
+<div id="topbar"><button id="auth" type="button" hidden>Sign in</button><button id="mute" type="button" aria-pressed="false">Sound on</button><button id="theme" type="button" role="switch" aria-label="Dark theme"><i></i></button></div>
 <main>
 <section id="landing">
 <nav><b>PushBack</b></nav>
