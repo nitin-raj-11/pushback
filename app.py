@@ -112,6 +112,10 @@ class Turn(BaseModel):
 def home():
     return FileResponse(BASE / "static/index.html")
 
+@app.get("/favicon.ico")
+def favicon():
+    return FileResponse(BASE / "static/favicon.ico")
+
 @app.get("/api/scenarios")
 def scenarios():
     return {k: {f: v[f] for f in ("title", "who", "goal", "color", "opener", "start", "needs", "rating", "dodge", "line")} for k, v in SCENARIOS.items()}

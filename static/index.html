@@ -1,5 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PushBack</title>
+<link rel="icon" href="/static/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32x32.png"><link rel="icon" type="image/png" sizes="16x16" href="/static/icons/favicon-16x16.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><link rel="manifest" href="/static/icons/site.webmanifest"><meta name="theme-color" content="#5b4bd6">
 <link href="/static/fonts.css" rel="stylesheet">
 <style>
 :root{--card:#fff;--shadow:#1d1b3a;--dot:#1d1b3a18;color-scheme:light;--ink:#1d1b3a;--paper:#eaf4f2;--sun:#ffc53d;--c:#5b4bd6}
@@ -187,6 +189,7 @@ main{padding:50px 16px 8px}
 #pbtn{position:fixed;top:12px;right:300px;z-index:5;height:34px;padding:0 12px;font-size:.85rem}#card button{margin:4px 8px 4px 0}
 @media(max-width:600px){#topbar>button{padding:0 8px;font-size:.75rem}#topbar{gap:6px}}
 .av svg{width:100%;height:100%;display:block}.nrow{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.nrow b{font:800 1.5rem 'Bricolage Grotesque',sans-serif}.nrow input{flex:1;min-width:160px}
+#logo{height:48px;width:auto;display:block}:root[data-theme=dark] #logo{background:#fff;border-radius:14px;padding:4px 12px}@media(max-width:600px){#logo{height:28px}:root[data-theme=dark] #logo{padding:3px 8px;border-radius:10px}}
 </style>
 <div id="tools"></div>
 <dialog id="login"><form id="creds"><div id="banner"><div id="trio" aria-hidden="true"></div><h2>Ready to push back?</h2><p>Sign in to keep your conversations.</p></div>
@@ -198,7 +201,7 @@ main{padding:50px 16px 8px}
 <div id="topbar"><button id="pbtn" type="button">Profile</button><button id="auth" type="button" hidden>Sign in</button><button id="mute" type="button" aria-pressed="false">Sound on</button><button id="theme" type="button" role="switch" aria-label="Dark theme"><i></i></button></div>
 <main>
 <section id="landing">
-<nav><b>PushBack</b></nav>
+<nav><img id="logo" src="/static/logo.png" alt="PushBack" width="960" height="205"></nav>
 <div class="hero">
  <div><h1>Say it here before you say it for real.</h1>
  <p>Rehearse with characters who dodge, stall and doubt you. Win them over, then see what worked.</p>
