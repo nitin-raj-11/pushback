@@ -178,6 +178,14 @@ main{padding:50px 16px 8px}
 #form{grid-column:2;grid-row:3;padding:6px 0}#form input,#form button{padding:8px 12px}#card{grid-column:2}
 #hint,#opening{padding:6px 10px;font-size:.8rem}
 }
+#profile{max-width:760px;margin:auto}#pwho{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.av{width:72px;height:72px;padding:4px;border-radius:50%;background:var(--card)}.av[aria-pressed=true]{background:var(--sun)}.av .art{width:100%;height:100%}
+#pstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:16px 0}
+#pstats div{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:14px;text-align:center}#pstats b{display:block;font:800 2rem 'Bricolage Grotesque',sans-serif}
+#pgrid table{width:100%;border-collapse:separate;border-spacing:6px;text-align:center}#pgrid td{padding:10px;border-radius:10px;background:var(--card)}#pgrid td:first-child{text-align:left;background:none;font-weight:600}
+#pgrid .hi{background:#bdf0d5;color:#10472b}#pgrid .mid{background:#ffe9a8;color:#5a4300}#pgrid .lo{background:#ffd2cc;color:#7a1a10}#pgrid .off{opacity:.5}
+#pbtn{position:fixed;top:12px;right:300px;z-index:5;height:34px;padding:0 12px;font-size:.85rem}#card button{margin:4px 8px 4px 0}
+@media(max-width:600px){#topbar>button{padding:0 8px;font-size:.75rem}#topbar{gap:6px}}
 </style>
 <div id="tools"></div>
 <dialog id="login"><form id="creds"><div id="banner"><div id="trio" aria-hidden="true"></div><h2>Ready to push back?</h2><p>Sign in to keep your conversations.</p></div>
@@ -186,7 +194,7 @@ main{padding:50px 16px 8px}
 <p id="lerr" role="alert"></p>
 <button value="in">Sign in</button> <button value="up">Create account</button>
 <hr><button type="button" id="google"><img src="/static/google.png" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:10px" onerror="this.remove()">Continue with Google</button> <button type="button" id="close" aria-label="Close">✕</button></form></dialog>
-<div id="topbar"><button id="auth" type="button" hidden>Sign in</button><button id="mute" type="button" aria-pressed="false">Sound on</button><button id="theme" type="button" role="switch" aria-label="Dark theme"><i></i></button></div>
+<div id="topbar"><button id="pbtn" type="button">Profile</button><button id="auth" type="button" hidden>Sign in</button><button id="mute" type="button" aria-pressed="false">Sound on</button><button id="theme" type="button" role="switch" aria-label="Dark theme"><i></i></button></div>
 <main>
 <section id="landing">
 <nav><b>PushBack</b></nav>
@@ -212,10 +220,14 @@ main{padding:50px 16px 8px}
 <li><b>Make your case.</b> You have 10 messages to earn their trust.</li>
 <li><b>Read your report card.</b> See which lines helped and which hurt.</li></ol>
 <button class="go">Start rehearsing</button>
-<footer>Built by: add your team names here. Made with Python, FastAPI and Groq.</footer>
+<footer>Made with Python and FastAPI.</footer>
 </section>
 <section id="home" hidden><p><button class="quiet" onclick="location.hash='';location.reload()">← Home</button></p><h1>Who are you facing?</h1><div id="levels"><button data-l="easy" aria-pressed="false">Easy</button><button data-l="realistic" aria-pressed="true">Realistic</button><button data-l="stubborn" aria-pressed="false">Stubborn</button></div><p id="about">Realistic: a sceptical, everyday opponent.</p><div id="list"></div>
 <h2 style="margin-top:40px">Past conversations</h2><div id="past"></div><button type="button" class="quiet" id="wipe">Clear history</button></section>
+<section id="profile" hidden><p><button onclick="location.hash='';location.reload()">← Home</button></p>
+<h1>Your profile</h1><div id="pgate" hidden></div>
+<div id="pbody"><div id="pwho"></div><div id="pstats"></div><h2>Wins by situation and difficulty</h2><div id="pgrid"></div>
+<p id="pnote">Finished games only. Stats are self-reported, not verified.</p><button id="pshare">Share my stats</button></div></section>
 <section id="game" hidden>
 <p><button class="quiet" onclick="location.hash='pick';location.reload()">← All conversations</button></p>
 <div id="hud"><header><div class="face" id="face"><i></i></div><div style="flex:1"><h2 id="who"></h2><div id="goal"></div><div class="meterrow"><div class="bar" role="meter" aria-label="Trust" id="bar"><div id="trust"></div></div><b id="pct"></b></div><div id="info"></div></div></header>
@@ -227,7 +239,7 @@ main{padding:50px 16px 8px}
 
 </section></main>
 <script>
-const $=id=>document.getElementById(id);let sid,sb,user,cloud=[];const split=t=>String(t).replace(/\s*(?=(Mom|Dad):)/g,'\n').trim();
+const $=id=>document.getElementById(id);let sid,sb,user,cloud=[],SC={};const split=t=>String(t).replace(/\s*(?=(Mom|Dad):)/g,'\n').trim();
 function art(k,m){
  const mouth=m==='sad'||m==='stern'?'q9 -8 18 0':m==='glad'?'q9 11 18 0':'h18', brow=m==='sad'?7:m==='stern'?-7:0;
  const head=(t,skin,back,front,extra)=>`<g transform="${t}">${back}<circle cx="60" cy="62" r="34" fill="${skin}"/>${front}
@@ -251,6 +263,7 @@ async function api(url,body,onRetry){
   try{r=await fetch(url,body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){}
   if(r&&r.ok)return r.json();
   if(r&&r.status<500)throw Error((await r.json().catch(()=>({}))).detail||'Something went wrong. Try again.');
+  if(n>=5)throw Error('The model is busy right now. Wait a minute and try again.');
   const wait=Math.min(3*2**n,20);
   if(onRetry)onRetry(wait);
   await new Promise(done=>setTimeout(done,wait*1000));
@@ -268,23 +281,23 @@ function checks(){$('checks').textContent='';[...cur.needs.map(n=>[NEED[n][0],se
 document.querySelectorAll('#levels button').forEach(b=>b.onclick=()=>{level=b.dataset.l;document.querySelectorAll('#list .art').forEach(f=>f.innerHTML=art(f.dataset.k,MOOD[level]));$('about').textContent={easy:'Easy: starts warmer and trusts faster.',realistic:'Realistic: a sceptical, everyday opponent.',stubborn:'Stubborn: starts cold and questions everything.'}[level];document.querySelectorAll('#levels button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 $('hint').onclick=()=>{const n=cur.needs.find(n=>!seen.includes(n));$('tip').textContent=n?NEED[n][1]:'Stay specific and add no new excuses.'};
 $('opening').onclick=()=>{$('text').value=cur.line;$('text').focus()};
-api('/api/scenarios').then(all=>Object.entries(all).forEach(([k,s],i)=>{
+api('/api/scenarios').then(all=>(SC=all,Object.entries(all)).forEach(([k,s],i)=>{
  const b=document.createElement('button');b.className='pick';b.style.animationDelay=i*.15+'s';b.style.setProperty('--c',s.color);
  const f=document.createElement('span');f.className='art';f.dataset.k=k;f.innerHTML=art(k,MOOD[level]);b.append(f);
  [['b',s.title],['span',s.who+': '+s.goal],['em','"'+s.dodge+'"'],['small',s.rating+'. '+(best()[k]?'Best: won in '+best()[k]+' messages':'Not won yet')]].forEach(([tag,t])=>{const e=document.createElement(tag);e.textContent=t;b.append(e)});
  $('list').append(b);
  b.onclick=async()=>{b.disabled=true;sid=(await api('/api/start',{scenario:k,level})).session;cur=s;key=k;seen=[];trust=s.start+{easy:10,realistic:0,stubborn:-10}[level];
   document.body.style.setProperty('--c',s.color);$('home').hidden=true;$('game').hidden=false;scrollTo(0,0);
-  $('who').textContent=s.who;$('goal').textContent=s.goal;$('info').textContent='10 messages to win them over';mood(trust);checks();add(s.opener);rec={id:crypto.randomUUID(),title:s.title,who:s.who,level,when:Date.now(),lines:[['them',s.opener]]}}
+  $('who').textContent=s.who;$('goal').textContent=s.goal;$('info').textContent='10 messages to win them over';mood(trust);checks();add(s.opener);rec={id:crypto.randomUUID(),title:s.title,who:s.who,level,when:Date.now(),signals:{},lines:[['them',s.opener]]}}
 }));
 document.querySelectorAll('[data-who]').forEach(d=>{const a=document.createElement('span');a.className='art';a.innerHTML=art(d.dataset.who,'');d.prepend(a)});
 ['professor','parents','raise'].forEach((k,i)=>{const a=document.createElement('span');a.className='art';a.innerHTML=art(k,['sad','','glad'][i]);document.querySelector('.cast').append(a)});
 let rec,sure=false;
 function past(){if(user)return cloud;try{return JSON.parse(localStorage.getItem('past'))||[]}catch(e){return[]}}
-function keep(){if(sb&&!user)return;if(user){cloud=[rec,...cloud.filter(x=>x.id!==rec.id)];sb.from('chats').upsert({id:rec.id,data:rec,updated_at:new Date().toISOString()}).then(r=>{if(r.error)$('info').textContent='Could not save this chat.'});return}try{localStorage.setItem('past',JSON.stringify([rec,...past().filter(x=>x.id!==rec.id)].slice(0,20)))}catch(e){}}
+function keep(){if(sb&&!user)return;if(user){cloud=[rec,...cloud.filter(x=>x.id!==rec.id)];sb.from('chats').upsert({id:rec.id,data:rec,updated_at:new Date().toISOString()}).then(r=>{if(r.error)$('info').textContent='Could not save this chat.'});return}try{localStorage.setItem('past',JSON.stringify([rec,...past().filter(x=>x.id!==rec.id)].slice(0,200)))}catch(e){}}
 function history(){const box=$('past');
  if(sb&&!user){box.textContent='';const b=document.createElement('button');b.textContent='Sign in to view past conversations';b.onclick=()=>$('login').showModal();box.append(b);$('wipe').hidden=true;return}
- const all=past();box.textContent=all.length?'':'Nothing yet. Your conversations will appear here.';$('wipe').hidden=!all.length;
+ const all=past().slice(0,20);box.textContent=all.length?'':'Nothing yet. Your conversations will appear here.';$('wipe').hidden=!all.length;
  all.forEach(c=>{const d=document.createElement('details'),m=document.createElement('summary');
   const name=document.createElement('b'),info=document.createElement('small');name.textContent=c.title;
   info.textContent=[c.level[0].toUpperCase()+c.level.slice(1),{won:'Won',lost:'Lost',playing:'Unfinished'}[c.status],c.trust+'% trust',new Date(c.when).toLocaleString()].join(' · ');m.append(name,info);d.append(m);
@@ -292,7 +305,7 @@ function history(){const box=$('past');
   c.lines.forEach(([who,t])=>line(who==='me'||/^(Mom|Dad):/.test(t)?t:(c.who||'Them')+': '+t,who));
   if(c.report)line('Feedback: '+['summary','worked','hurt','try_this'].map(k=>c.report[k]||'').join(' '));
   box.append(d)})}
-$('wipe').onclick=()=>{if(!sure){sure=true;$('wipe').textContent='Press again to delete all';return}if(user){sb.from('chats').delete().eq('user_id',user.id).then();cloud=[]}else{try{localStorage.removeItem('past')}catch(e){}}sure=false;$('wipe').textContent='Clear history';history()};
+$('wipe').onclick=()=>{if(!sure){sure=true;$('wipe').textContent='Press again: this deletes all history and resets your stats';return}if(user){sb.from('chats').delete().eq('user_id',user.id).then();cloud=[]}else{try{localStorage.removeItem('past')}catch(e){}}sure=false;$('wipe').textContent='Clear history';history()};
 history();
 function party(){for(let i=0;i<90;i++){const c=document.createElement('i');c.className='confetti';c.style.cssText=`left:${Math.random()*100}vw;background:${['#ffc53d','#5b4bd6','#e8503a','#0f8b7e'][i%4]};animation-delay:${Math.random()*.8}s`;document.body.append(c);setTimeout(()=>c.remove(),4000)}}
 let ac,muted=false;try{muted=localStorage.getItem('muted')==='1'}catch(e){}
@@ -319,9 +332,42 @@ fetch('/api/config').then(r=>r.json()).then(cfg=>{if(!cfg.url||!cfg.key)return;
    if(error||!data.session){$('lerr').textContent=error?error.message.replace(/email/gi,'username'):'Account created, but sign-in is blocked. Turn off email confirmation in Supabase.';return}
    $('lerr').textContent='';$('creds').reset();$('login').close()};
   sb.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{user=session&&session.user;$('auth').textContent=user?'Sign out':'Sign in';
-   cloud=user?((await sb.from('chats').select('data').order('updated_at',{ascending:false}).limit(20)).data||[]).map(x=>x.data):[];history()}))};
+   cloud=user?((await sb.from('chats').select('data').order('updated_at',{ascending:false}).limit(500)).data||[]).map(x=>x.data):[];history();if(!$('profile').hidden)profile()}))};
  document.head.append(tag)});
 ['professor','parents','raise'].forEach(k=>{const a=document.createElement('span');a.className='art';a.innerHTML=art(k,'glad');$('trio').append(a)});
+const cap=t=>t[0].toUpperCase()+t.slice(1),LEVELS3=['easy','realistic','stubborn'];
+function getp(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+function setp(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function stats(){const l=past().filter(c=>c.status==='won'||c.status==='lost'),w=l.filter(c=>c.status==='won'),lv={},grid={};
+ l.forEach(c=>{[[lv,c.level],[grid,c.level+'|'+c.title]].forEach(([o,k])=>{(o[k]=o[k]||[0,0])[1]++;if(c.status==='won')o[k][0]++})});
+ let best=0,run=0;[...l].sort((a,b)=>a.when-b.when).forEach(c=>{run=c.status==='won'?run+1:0;best=Math.max(best,run)});
+ const fast=Math.min(Infinity,...w.map(c=>c.lines.filter(x=>x[0]==='me').length));
+ return{n:l.length,won:w.length,pct:l.length?Math.round(100*w.length/l.length):0,best,fast,lv,grid}}
+function profile(){['landing','home','game'].forEach(i=>$(i).hidden=true);$('profile').hidden=false;scrollTo(0,0);
+ const gate=sb&&!user;$('pbody').hidden=gate;$('pgate').hidden=!gate;
+ if(gate){$('pgate').textContent='';const b=document.createElement('button');b.textContent='Sign in to see your profile';b.onclick=()=>$('login').showModal();$('pgate').append(b);return}
+ const st=stats(),av=getp('avatar','professor');$('pwho').textContent='';
+ ['professor','parents','raise'].forEach(k=>{const b=document.createElement('button');b.className='av';b.setAttribute('aria-pressed',k===av);b.setAttribute('aria-label','Avatar '+k);b.innerHTML=art(k,'glad');b.onclick=()=>{setp('avatar',k);profile()};$('pwho').append(b)});
+ const nm=document.createElement('input');nm.value=getp('pname','');nm.placeholder='Your display name';nm.maxLength=20;nm.setAttribute('aria-label','Display name');nm.oninput=()=>setp('pname',nm.value);$('pwho').append(nm);
+ $('pstats').textContent='';[[st.n,'games played'],[st.won,'won'],[st.pct+'%','win rate'],[st.best,'best streak'],[st.fast<Infinity?st.fast:'-','fewest messages to win']].forEach(([v,t])=>{const d=document.createElement('div'),b=document.createElement('b');b.textContent=v;d.append(b,t);$('pstats').append(d)});
+ const t=document.createElement('table'),hr=t.insertRow();hr.insertCell();LEVELS3.forEach(l=>hr.insertCell().textContent=cap(l));
+ Object.values(SC).forEach(sc=>{const r=t.insertRow();r.insertCell().textContent=sc.title;LEVELS3.forEach(l=>{const g=st.grid[l+'|'+sc.title],c=r.insertCell();c.textContent=g?g[0]+'/'+g[1]:'–';c.className=!g?'off':g[0]/g[1]>=.67?'hi':g[0]/g[1]>=.34?'mid':'lo'})});
+ $('pgrid').replaceChildren(t);
+ $('pshare').onclick=()=>shareCard({head:getp('pname','')||'My PushBack stats',big:st.pct+'% wins',who:av,mood:'glad',lines:[st.won+' won of '+st.n+' finished games',LEVELS3.map(l=>cap(l)+' '+(st.lv[l]?st.lv[l][0]+'/'+st.lv[l][1]:'–')).join(' · '),'Best streak '+st.best+(st.fast<Infinity?' · fastest win '+st.fast+' messages':'')]})}
+$('pbtn').onclick=profile;
+async function shareCard(o){const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,1080,1080);g.addColorStop(0,'#1d1b3a');g.addColorStop(1,o.color||'#5b4bd6');x.fillStyle=g;x.fillRect(0,0,1080,1080);
+ await document.fonts.ready;
+ const img=new Image(),svg=art(o.who,o.mood).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" ');
+ await new Promise(r=>{img.onload=r;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+ x.drawImage(img,380,150,320,320);x.textAlign='center';x.fillStyle='#fff';
+ x.font="800 56px 'Bricolage Grotesque',sans-serif";x.fillText(o.head,540,570);
+ x.font="800 150px 'Bricolage Grotesque',sans-serif";x.fillStyle='#ffc53d';x.fillText(o.big,540,730);
+ x.fillStyle='#fff';x.font="600 40px 'DM Sans',sans-serif";o.lines.forEach((t,i)=>x.fillText(t,540,820+i*56));
+ x.globalAlpha=.7;x.font="600 34px 'DM Sans',sans-serif";x.fillText('PushBack · practise before it counts',540,1030);
+ const blob=await new Promise(r=>c.toBlob(r)),f=new File([blob],'pushback.png',{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:'My PushBack stats'});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pushback.png';a.click()}
 function showPick(){$('landing').hidden=true;$('home').hidden=false;scrollTo(0,0)}
 document.querySelectorAll('.go').forEach(b=>b.onclick=showPick);
 if(location.hash==='#pick')showPick();
@@ -333,7 +379,7 @@ $('form').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim(
   const fb=add('','small','fb'),gain=r.trust-trust,chip=(t,c)=>{const e=document.createElement('span');e.textContent=t;e.className=c;fb.append(e)};
   r.signals.forEach(x=>chip(x.replaceAll('_',' '),['vague','pushy','contradiction','shifting_story'].includes(x)?'bad':'good'));
   chip((gain>0?'+':'')+gain+' trust',gain<0?'bad':gain>0?'good':'');
-  add(r.reply);mood(r.trust);react(gain);sid=r.session;seen=r.seen;trust=r.trust;checks();rec.lines.push(['me',text],['them',r.reply]);rec.status=r.status;rec.trust=r.trust;keep();if(r.status!=='playing')save(r.status==='won',10-r.left);$('info').textContent=r.left+' messages left';
+  add(r.reply);mood(r.trust);react(gain);sid=r.session;seen=r.seen;trust=r.trust;checks();rec.lines.push(['me',text],['them',r.reply]);r.signals.forEach(x=>rec.signals[x]=(rec.signals[x]||0)+1);rec.status=r.status;rec.trust=r.trust;keep();if(r.status!=='playing')save(r.status==='won',10-r.left);$('info').textContent=r.left+' messages left';
   if(r.status!=='playing')chime(r.status==='won');
   if(r.status==='won')party();
   if(r.status!=='playing'){$('form').hidden=true;report(r.status)}}
@@ -344,7 +390,10 @@ async function report(status){const c=$('card');c.hidden=false;c.textContent='Wr
   rec.report=r;keep();
   const h=document.createElement('h2');h.textContent=status==='won'?'You got it':'Not this time';c.append(h);
   const n=document.createElement('p');n.className='stat';n.textContent=trust+' / 100 trust at the end';c.append(n);
-  const again=document.createElement('button');again.textContent='Try another round';again.onclick=()=>{location.hash='pick';location.reload()};setTimeout(()=>c.append(again));
+  const again=document.createElement('button');again.textContent='Try another round';again.onclick=()=>{location.hash='pick';location.reload()};
+  const sh=document.createElement('button');sh.textContent='Share result';
+  sh.onclick=()=>shareCard({head:cur.title,big:status==='won'?'WON':'LOST',who:key,mood:status==='won'?'glad':'sad',color:cur.color,lines:['On '+cap(rec.level)+' difficulty',trust+'% trust · '+rec.lines.filter(l=>l[0]==='me').length+' messages']});
+  setTimeout(()=>c.append(again,sh));
   [['summary','What happened'],['worked','What worked'],['hurt','What hurt'],['try_this','Try saying']].forEach(([k,label])=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=label+': ';p.append(b,r[k]||'');c.append(p)})}
  catch(err){c.textContent=err.message;const b=document.createElement('button');b.textContent='Retry report';b.onclick=()=>report(status);c.append(b)}}
 </script></html>
