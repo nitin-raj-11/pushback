@@ -1,4 +1,4 @@
-import base64, hashlib, hmac, json, os, secrets
+import base64, hashlib, hmac, json, os, re, secrets
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 from datetime import date
@@ -60,6 +60,8 @@ Return only JSON: {{"reply": str, "signals": [str], "claim": str}}"""
 
 COACH = """You coach negotiation. The user's goal: {goal}. Outcome: {status}.
 Using only the transcript, return only JSON: {{"summary": str, "worked": str, "hurt": str, "try_this": str}}.
+The transcript marks the user's lines with 'YOU:' and the other character's lines with 'THEM:'.
+Only quote lines that start with 'YOU:'. Never quote THEM lines as something that worked or hurt.
 Speak directly to the user as "you", never as "the user". Quote their own words in "worked" and "hurt" (say so if nothing fits).
 "try_this" must be ONE line the USER could say next, in the first person, spoken TO the other character, using details from the chat.
 It is never a line the character would say and never a question asking the user for information. Example: "I've finished 4 of 6 modules and will submit the rest by Friday 5 pm."
@@ -139,5 +141,11 @@ class Report(BaseModel):
 @app.post("/api/coach")
 def coach(body: Report):
     s = unpack(body.session)
-    text = "\n".join(f'{m["role"]}: {m["content"]}' for m in s["history"])
-    return ask(COACH.format(goal=SCENARIOS[s["key"]]["goal"], status=s["status"]), [{"role": "user", "content": text}])
+    text = "\n".join(("YOU" if m["role"] == "user" else "THEM") + ": " + m["content"] for m in s["history"])
+    mine = " ".join(m["content"].lower() for m in s["history"] if m["role"] == "user")
+    out = ask(COACH.format(goal=SCENARIOS[s["key"]]["goal"], status=s["status"]), [{"role": "user", "content": text}])
+    for k in ("worked", "hurt"):
+        quotes = re.findall(r'["\u201c]([^"\u201d]{3,})["\u201d]', str(out.get(k, "")))
+        if any(q.lower().strip(" .,!?") not in mine for q in quotes):
+            out[k] = "Nothing clear from your own words."
+    return out
