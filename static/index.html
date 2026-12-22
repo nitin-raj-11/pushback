@@ -228,7 +228,7 @@ main{padding:50px 16px 8px}
 <section id="profile" hidden><p><button onclick="location.hash='';location.reload()">← Home</button></p>
 <h1>Your profile</h1><div id="pgate" hidden></div>
 <div id="pbody"><div id="pwho"></div><div id="pstats"></div><h2>Wins by situation and difficulty</h2><div id="pgrid"></div>
-<p id="pnote">Finished games only. Stats are self-reported, not verified.</p><button id="pshare">Share my stats</button></div></section>
+<p id="pnote">Finished games only. Stats are self-reported, not verified.</p><button id="pshare">Share my stats</button> <button id="pdl">Download image</button></div></section>
 <section id="game" hidden>
 <p><button class="quiet" onclick="location.hash='pick';location.reload()">← All conversations</button></p>
 <div id="hud"><header><div class="face" id="face"><i></i></div><div style="flex:1"><h2 id="who"></h2><div id="goal"></div><div class="meterrow"><div class="bar" role="meter" aria-label="Trust" id="bar"><div id="trust"></div></div><b id="pct"></b></div><div id="info"></div></div></header>
@@ -366,9 +366,9 @@ function profile(){['landing','home','game'].forEach(i=>$(i).hidden=true);$('pro
  const t=document.createElement('table'),hr=t.insertRow();hr.insertCell();LEVELS3.forEach(l=>hr.insertCell().textContent=cap(l));
  Object.values(SC).forEach(sc=>{const r=t.insertRow();r.insertCell().textContent=sc.title;LEVELS3.forEach(l=>{const g=st.grid[l+'|'+sc.title],c=r.insertCell();c.textContent=g?g[0]+'/'+g[1]:'–';c.className=!g?'off':g[0]/g[1]>=.67?'hi':g[0]/g[1]>=.34?'mid':'lo'})});
  $('pgrid').replaceChildren(t);
- $('pshare').onclick=()=>shareCard({head:getp('pname','')||'My PushBack stats',big:st.pct+'% wins',who:av,mood:'glad',lines:[st.won+' won of '+st.n+' finished games',LEVELS3.map(l=>cap(l)+' '+(st.lv[l]?st.lv[l][0]+'/'+st.lv[l][1]:'–')).join(' · '),'Best streak '+st.best+(st.fast<Infinity?' · fastest win '+st.fast+' messages':'')]})}
+ const card=()=>({head:getp('pname','')||'My PushBack stats',big:st.pct+'% wins',who:av,mood:'glad',lines:[st.won+' won of '+st.n+' finished games',LEVELS3.map(l=>cap(l)+' '+(st.lv[l]?st.lv[l][0]+'/'+st.lv[l][1]:'–')).join(' · '),'Best streak '+st.best+(st.fast<Infinity?' · fastest win '+st.fast+' messages':'')]});$('pshare').onclick=()=>shareCard(card());$('pdl').onclick=()=>shareCard(card(),true)}
 $('pbtn').onclick=profile;
-async function shareCard(o){const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d');
+async function shareCard(o,dl){const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d');
  const g=x.createLinearGradient(0,0,1080,1080);g.addColorStop(0,'#1d1b3a');g.addColorStop(1,o.color||'#5b4bd6');x.fillStyle=g;x.fillRect(0,0,1080,1080);
  await document.fonts.ready;
  const img=new Image(),svg=(AVA[o.who]||art(o.who,o.mood)).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" ');
@@ -378,9 +378,9 @@ async function shareCard(o){const c=document.createElement('canvas');c.width=c.h
  x.font="800 150px 'Bricolage Grotesque',sans-serif";x.fillStyle='#ffc53d';x.fillText(o.big,540,730);
  x.fillStyle='#fff';x.font="600 40px 'DM Sans',sans-serif";o.lines.forEach((t,i)=>x.fillText(t,540,820+i*56));
  x.globalAlpha=.7;x.font="600 34px 'DM Sans',sans-serif";x.fillText('PushBack · practise before it counts',540,1030);
- const blob=await new Promise(r=>c.toBlob(r)),f=new File([blob],'pushback.png',{type:'image/png'});
- if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:'My PushBack stats'});return}catch(e){if(e.name==='AbortError')return}}
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pushback.png';a.click()}
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)),f=new File([blob],'pushback.jpg',{type:'image/jpeg'});
+ if(!dl&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:'My PushBack stats'});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pushback.jpg';a.click()}
 function showPick(){$('landing').hidden=true;$('home').hidden=false;scrollTo(0,0)}
 document.querySelectorAll('.go').forEach(b=>b.onclick=showPick);
 if(location.hash==='#pick')showPick();
@@ -405,8 +405,8 @@ async function report(status){const c=$('card');c.hidden=false;c.textContent='Wr
   const n=document.createElement('p');n.className='stat';n.textContent=trust+' / 100 trust at the end';c.append(n);
   const again=document.createElement('button');again.textContent='Try another round';again.onclick=()=>{location.hash='pick';location.reload()};
   const sh=document.createElement('button');sh.textContent='Share result';
-  sh.onclick=()=>shareCard({head:cur.title,big:status==='won'?'WON':'LOST',who:key,mood:status==='won'?'glad':'sad',color:cur.color,lines:['On '+cap(rec.level)+' difficulty',trust+'% trust · '+rec.lines.filter(l=>l[0]==='me').length+' messages']});
-  setTimeout(()=>c.append(again,sh));
+  const card=()=>({head:cur.title,big:status==='won'?'WON':'LOST',who:key,mood:status==='won'?'glad':'sad',color:cur.color,lines:['On '+cap(rec.level)+' difficulty',trust+'% trust · '+rec.lines.filter(l=>l[0]==='me').length+' messages']});sh.onclick=()=>shareCard(card());const dl=document.createElement('button');dl.textContent='Download image';dl.onclick=()=>shareCard(card(),true);
+  setTimeout(()=>c.append(again,sh,dl));
   [['summary','What happened'],['worked','What worked'],['hurt','What hurt'],['try_this','Try saying']].forEach(([k,label])=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=label+': ';p.append(b,r[k]||'');c.append(p)})}
  catch(err){c.textContent=err.message;const b=document.createElement('button');b.textContent='Retry report';b.onclick=()=>report(status);c.append(b)}}
 </script></html>
