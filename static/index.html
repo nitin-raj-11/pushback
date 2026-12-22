@@ -130,16 +130,43 @@ button:active{filter:brightness(.9);translate:0 2px}
 #login #uname,#login #pass{padding-left:48px;background:var(--card) 14px center/22px no-repeat}#login #uname{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d6cff' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 4-6 8-6s8 2 8 6'/%3E%3C/svg%3E")}#login #pass{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d6cff' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}
 #creds button[value=up]{background:#0f8b7e;color:#fff}#google{background:#fff;color:#1f1f1f}:root[data-theme=dark] #google{background:#131314;color:#e3e3e3}
 #creds #close{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;border-radius:50%;background:#fff}
+#tools{position:fixed;top:12px;right:12px;z-index:5;display:flex;flex-direction:row-reverse;gap:8px;align-items:center}
+#tools #theme,#tools #mute,#tools #auth{position:static}
+@media(max-width:600px){
+ #tools{position:absolute;gap:6px}
+ #tools #mute,#tools #auth{height:34px;padding:0 10px;font-size:.8rem}
+ #tools #mute{font-size:0}#tools #mute:before{content:'\266A';font-size:1.2rem}#tools #mute[aria-pressed=true]:before{text-decoration:line-through;opacity:.5}
+ #tools #theme{width:56px}#tools #theme[aria-checked=true] i{transform:translateX(22px)}
+ main{padding:60px 14px 24px}
+ .hero{padding:24px 0;gap:24px}.cast .art{width:96px;height:96px}.cast .art:nth-child(2){width:128px;height:128px}
+ .stats b{font-size:2rem}.stats{padding:14px 8px;font-size:.85rem}
+ #game header{gap:12px;padding:12px}#game header .art{width:60px;height:60px}
+ #list .pick{min-height:0;padding:24px 16px}#list .art{width:110px;height:110px;margin-bottom:12px}
+ #checks{gap:2px 14px}#past p{max-width:92%}
+ .ticker{font-size:1rem}.demo span{font-size:.95rem}
+}
+@media(max-width:600px){
+#bar{position:absolute;top:10px;right:10px;display:flex;gap:8px;align-items:center;z-index:5}
+#bar>button{position:static;height:34px;padding:0 10px;font-size:.8rem}
+#bar>#theme{width:54px;padding:0}#theme[aria-checked=true] i{transform:translateX(20px)}
+nav{font-size:1.25rem}
+.hero{padding:24px 0;gap:28px}.cast .art{width:84px;height:84px}.cast .art:nth-child(2){width:112px;height:112px}
+.stats b{font-size:2rem}.stats{padding:14px 8px;font-size:.85rem}
+#list .pick{min-height:0;padding:28px 16px 20px}#list .art{width:120px;height:120px}
+#game header{padding:12px;gap:12px}#game header .art{width:64px;height:64px}#game h2{font-size:1.4rem}
+#checks{gap:2px 12px;font-size:.9rem}#log p{max-width:92%}
+#form{padding-bottom:max(12px,env(safe-area-inset-bottom))}#hint,#opening{font-size:.85rem}
+#past summary small{display:block;margin-top:2px}.ticker{font-size:1rem}
+}
 </style>
-<button id="theme" type="button" role="switch" aria-label="Dark theme"><i></i></button>
-<button id="mute" type="button" aria-pressed="false">Sound on</button>
-<button id="auth" type="button" hidden>Sign in</button>
+<div id="tools"></div>
 <dialog id="login"><form id="creds"><div id="banner"><div id="trio" aria-hidden="true"></div><h2>Ready to push back?</h2><p>Sign in to keep your conversations.</p></div>
 <input id="uname" placeholder="Username" autocomplete="username" pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or _" required>
 <input id="pass" type="password" placeholder="Password (6 or more)" autocomplete="current-password" minlength="6" required>
 <p id="lerr" role="alert"></p>
 <button value="in">Sign in</button> <button value="up">Create account</button>
 <hr><button type="button" id="google"><img src="/static/google.png" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:10px" onerror="this.remove()">Continue with Google</button> <button type="button" id="close" aria-label="Close">✕</button></form></dialog>
+<div id="bar"><button id="auth" type="button" hidden>Sign in</button><button id="mute" type="button" aria-pressed="false">Sound on</button><button id="theme" type="button" role="switch" aria-label="Dark theme"><i></i></button></div>
 <main>
 <section id="landing">
 <nav><b>PushBack</b></nav>
@@ -165,7 +192,7 @@ button:active{filter:brightness(.9);translate:0 2px}
 <li><b>Make your case.</b> You have 10 messages to earn their trust.</li>
 <li><b>Read your report card.</b> See which lines helped and which hurt.</li></ol>
 <button class="go">Start rehearsing</button>
-<footer>Made with Python, FastAPI and Groq.</footer>
+<footer>Built by: add your team names here. Made with Python, FastAPI and Groq.</footer>
 </section>
 <section id="home" hidden><p><button class="quiet" onclick="location.hash='';location.reload()">← Home</button></p><h1>Who are you facing?</h1><div id="levels"><button data-l="easy" aria-pressed="false">Easy</button><button data-l="realistic" aria-pressed="true">Realistic</button><button data-l="stubborn" aria-pressed="false">Stubborn</button></div><p id="about">Realistic: a sceptical, everyday opponent.</p><div id="list"></div>
 <h2 style="margin-top:40px">Past conversations</h2><div id="past"></div><button type="button" class="quiet" id="wipe">Clear history</button></section>
