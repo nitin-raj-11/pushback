@@ -67,6 +67,21 @@ Speak directly to the user as "you", never as "the user". Quote their own words 
 It is never a line the character would say and never a question asking the user for information. Example: "I've finished 4 of 6 modules and will submit the rest by Friday 5 pm."
 Be brief and kind."""
 
+CLOSER = """You play {who} in a negotiation practice game. {persona}
+The user wanted to: {goal}
+The user has now convinced you (trust {trust}/100). Write your final reply, granting the request in a concrete way.
+Limits: {limits}
+Match what the user actually asked for in the chat (their dates or figures) when it fits the limits, otherwise adjust it a little, and say so.
+Vary the outcome with the trust score. Today is {today}. Keep it to 1-3 short spoken sentences.
+Return only JSON: {{"reply": str}}"""
+
+def close(sc, s, msg):
+    try:
+        out = ask(CLOSER.format(**sc, trust=s["trust"], today=f"{date.today():%A %d %B %Y}"), s["history"][-10:] + [msg])
+        return str(out["reply"])
+    except Exception:
+        return sc["yes"]
+
 def ask(system, messages):
     extra = {}
     if os.getenv("REASONING_EFFORT"):
@@ -128,7 +143,7 @@ def turn(body: Turn):
     reply = str(out.get("reply", "..."))
     if s["trust"] >= 75 and set(sc["needs"]) <= set(s["seen"]):
         s["status"] = "won"
-        reply = sc["yes"]
+        reply = close(sc, s, msg)
     elif s["trust"] <= 5 or s["turns"] >= MAX_TURNS:
         s["status"] = "lost"
         reply = sc["no"]
