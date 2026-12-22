@@ -320,9 +320,10 @@ if(!calm){const seeIt=new IntersectionObserver(list=>list.forEach(x=>{if(!x.isIn
   x.target.matches('.stats')&&x.target.querySelectorAll('b').forEach(b=>{const end=+b.textContent,from=performance.now();
    const tick=now=>{const p=Math.max(0,Math.min(1,(now-from)/900));b.textContent=Math.round(end*p);if(p<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)})}),{threshold:.2});
  document.querySelectorAll('#landing h2,#landing .cols>div,#landing ol li,.stats').forEach(e=>{e.classList.add('reveal');seeIt.observe(e)})}
-fetch('/api/config').then(r=>r.json()).then(cfg=>{if(!cfg.url||!cfg.key)return;
- const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
- tag.onload=()=>{sb=supabase.createClient(cfg.url,cfg.key);$('auth').hidden=false;
+const lib=new Promise(ok=>{const tag=document.createElement('script');tag.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';tag.onload=tag.onerror=ok;document.head.append(tag)});
+const hint=getp('authhint','');if(hint){$('auth').hidden=false;$('auth').textContent=hint==='in'?'Sign out':'Sign in'}
+Promise.all([fetch('/api/config').then(r=>r.json()),lib]).then(([cfg])=>{if(!cfg.url||!cfg.key||!window.supabase){$('auth').hidden=true;setp('authhint','');return}
+ sb=supabase.createClient(cfg.url,cfg.key);$('auth').hidden=false;
   $('auth').onclick=()=>user?sb.auth.signOut():$('login').showModal();
   $('close').onclick=()=>$('login').close();
   $('google').onclick=()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});
@@ -331,9 +332,8 @@ fetch('/api/config').then(r=>r.json()).then(cfg=>{if(!cfg.url||!cfg.key)return;
    const {data,error}=e.submitter&&e.submitter.value==='up'?await sb.auth.signUp(creds):await sb.auth.signInWithPassword(creds);
    if(error||!data.session){$('lerr').textContent=error?error.message.replace(/email/gi,'username'):'Account created, but sign-in is blocked. Turn off email confirmation in Supabase.';return}
    $('lerr').textContent='';$('creds').reset();$('login').close()};
-  sb.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{user=session&&session.user;$('auth').textContent=user?'Sign out':'Sign in';
-   cloud=user?((await sb.from('chats').select('data').order('updated_at',{ascending:false}).limit(500)).data||[]).map(x=>x.data):[];history();if(!$('profile').hidden)profile()}))};
- document.head.append(tag)});
+  sb.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{user=session&&session.user;setp('authhint',user?'in':'out');$('auth').textContent=user?'Sign out':'Sign in';
+   cloud=user?((await sb.from('chats').select('data').order('updated_at',{ascending:false}).limit(500)).data||[]).map(x=>x.data):[];history();if(!$('profile').hidden)profile()}))}).catch(()=>{});
 ['professor','parents','raise'].forEach(k=>{const a=document.createElement('span');a.className='art';a.innerHTML=art(k,'glad');$('trio').append(a)});
 const cap=t=>t[0].toUpperCase()+t.slice(1),LEVELS3=['easy','realistic','stubborn'];
 function getp(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
