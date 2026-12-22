@@ -69,7 +69,7 @@ input{background:var(--card);color:var(--ink)}
 footer{margin-top:48px;border-top:2px solid var(--ink);padding-top:16px}
 section:not([hidden]){animation:enter .4s ease-out}@keyframes enter{from{opacity:0}}
 #game{max-width:760px}
-#game header{position:sticky;top:8px;z-index:3;box-shadow:0 8px 24px #0003}#game header h2{margin:0}
+#hud{position:sticky;top:8px;z-index:4;padding-bottom:8px;border-radius:20px;background:color-mix(in srgb,var(--paper),transparent 20%);backdrop-filter:blur(8px)}#game header{box-shadow:0 8px 24px #0003}#game header h2{margin:0}
 #checks span{font-size:.9rem;transition:background .3s}
 #log{min-height:220px}#log p{scroll-margin:220px 0 160px}
 #log .fb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;scroll-margin:220px 0 160px}
@@ -80,7 +80,7 @@ section:not([hidden]){animation:enter .4s ease-out}@keyframes enter{from{opacity
 ol{list-style:none;padding:0;counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
 ol li{counter-increment:s;margin:0;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:16px}
 ol li:before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--sun);color:#1d1b3a;font-weight:600;margin-bottom:8px}
-@media(max-width:600px){main{padding-top:56px}#game header{position:static}.face{width:56px;height:56px;zoom:.75}h1{font-size:2.6rem}}
+@media(max-width:600px){main{padding-top:56px}.face{width:56px;height:56px;zoom:.75}h1{font-size:2.6rem}}
 .art{display:block;flex:none;width:84px;height:84px}.art svg{width:100%;height:100%;display:block}
 body{background:radial-gradient(circle at 8% 6%,#5b4bd655,transparent 32%),radial-gradient(circle at 95% 22%,#e8503a45,transparent 30%),radial-gradient(circle at 25% 90%,#0f8b7e45,transparent 34%),radial-gradient(var(--dot) 1.5px,transparent 2px) 0 0/22px 22px,var(--paper);background-attachment:fixed}
 .hero h1{background:linear-gradient(100deg,var(--ink) 35%,#7d6cff,#e8503a);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:6px}
@@ -156,7 +156,7 @@ nav{font-size:1.25rem}
 #list .pick{display:grid;grid-template-columns:76px 1fr;column-gap:14px;align-items:center;text-align:left;min-height:0;padding:14px}
 #list .art{grid-row:1/5;width:76px;height:76px;margin:0}
 #list .pick b{font-size:1.25rem}#list em{margin:4px 0;font-size:1rem}#list small{margin:0}
-#game header{padding:12px;gap:12px}#game header .art{width:64px;height:64px}#game h2{font-size:1.4rem}
+#game header{padding:8px 12px;gap:12px}#game header .art{width:44px;height:44px}#game h2{font-size:1.15rem}#goal,#info{display:none}#checks{padding:6px 10px;margin-top:6px}
 #checks{gap:2px 12px;font-size:.9rem}#log p{max-width:92%}
 #form{padding-bottom:max(12px,env(safe-area-inset-bottom))}#hint,#opening{font-size:.85rem}
 #past summary small{display:block;margin-top:2px}.ticker{font-size:1rem}
@@ -170,12 +170,12 @@ main{padding:50px 16px 8px}
 #login #banner p,#login #trio{display:none}#login #banner{padding:10px}
 #game{position:relative;max-width:none;display:grid;grid-template-columns:240px 1fr;gap:8px 16px;align-items:start}
 #game>p:first-child{position:absolute;top:-44px;left:0;margin:0}#game>p:first-child button{padding:4px 12px;font-size:.85rem}
-#game header{grid-column:1;grid-row:1;position:static;padding:10px;gap:10px}
+#hud{grid-column:1;grid-row:1}#game header{padding:10px;gap:10px}
 #game header .art{width:48px;height:48px}#game h2{font-size:1.1rem}#goal{font-size:.8rem;line-height:1.2}#info{display:none}
-#checks{grid-column:1;grid-row:2;margin:0;padding:8px 10px;font-size:.8rem;flex-direction:column;align-items:flex-start;gap:2px}
-#game>p:nth-of-type(2){grid-column:1;grid-row:3;margin:0;display:flex;flex-wrap:wrap;gap:6px}
-#log{grid-column:2;grid-row:1/4;padding:0;min-height:0}#log p{padding:8px 12px}
-#form{grid-column:2;grid-row:4;padding:6px 0}#form input,#form button{padding:8px 12px}#card{grid-column:2}
+#checks{margin:8px 0 0;padding:8px 10px;font-size:.8rem;flex-direction:column;align-items:flex-start;gap:2px}
+#game>p:nth-of-type(2){grid-column:1;grid-row:2;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+#log{grid-column:2;grid-row:1/3;padding:0;min-height:0}#log p{padding:8px 12px}
+#form{grid-column:2;grid-row:3;padding:6px 0}#form input,#form button{padding:8px 12px}#card{grid-column:2}
 #hint,#opening{padding:6px 10px;font-size:.8rem}
 }
 </style>
@@ -218,8 +218,8 @@ main{padding:50px 16px 8px}
 <h2 style="margin-top:40px">Past conversations</h2><div id="past"></div><button type="button" class="quiet" id="wipe">Clear history</button></section>
 <section id="game" hidden>
 <p><button class="quiet" onclick="location.hash='pick';location.reload()">← All conversations</button></p>
-<header><div class="face" id="face"><i></i></div><div style="flex:1"><h2 id="who"></h2><div id="goal"></div><div class="meterrow"><div class="bar" role="meter" aria-label="Trust" id="bar"><div id="trust"></div></div><b id="pct"></b></div><div id="info"></div></div></header>
-<div id="checks"></div>
+<div id="hud"><header><div class="face" id="face"><i></i></div><div style="flex:1"><h2 id="who"></h2><div id="goal"></div><div class="meterrow"><div class="bar" role="meter" aria-label="Trust" id="bar"><div id="trust"></div></div><b id="pct"></b></div><div id="info"></div></div></header>
+<div id="checks"></div></div>
 <div id="log" aria-live="polite"></div>
 <p><button type="button" id="hint">Give me a hint</button> <button type="button" id="opening">Suggest an opening</button> <span id="tip" aria-live="polite"></span></p>
 <form id="form"><input id="text" autocomplete="off" maxlength="600" placeholder="Make your case" aria-label="Your message" required><button id="send">Send</button></form>
