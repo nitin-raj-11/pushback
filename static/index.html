@@ -534,8 +534,8 @@ async function shareCard(o,dl){
  const mainImg=await loadSvg(isProf?AVA[pAvKey]:art(o.who,o.mood),320);
  let avY=196,avSz=184;
  if(!isProf){
-  const pName=(o.name||'').trim()||'Challenger';
-  const pImg=await loadSvg(AVA[pAvKey],96);
+  const anon=!(user||guest),pName=(!anon&&(o.name||'').trim())||'Challenger';
+  const pImg=await loadSvg(anon?'<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="60" fill="#4a4770"/><circle cx="60" cy="46" r="22" fill="#b9b6d6"/><path d="M18 120c0-30 19-45 42-45s42 15 42 45z" fill="#b9b6d6"/></svg>':AVA[pAvKey],96);
   x.font="700 22px 'DM Sans',sans-serif";
   let disp=pName;while(disp.length>3&&x.measureText(disp).width>330)disp=disp.slice(0,-1);if(disp!==pName)disp+='…';
   const pw=Math.ceil(x.measureText(disp).width)+82,px=540-pw/2,py=156,ph=48;
