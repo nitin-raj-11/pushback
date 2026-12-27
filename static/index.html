@@ -259,6 +259,7 @@ main{padding:50px 16px 8px}
  #hud{top:56px}
  #game>p:first-child{position:static;margin:0 0 6px}
 }
+main .back{width:44px;height:44px;padding:0;border-radius:50%;font-size:1.3rem;line-height:1;background:var(--card);color:var(--ink)}
 </style>
 <div id="tools"></div>
 <dialog id="login"><form id="creds"><div id="banner"><div id="trio" aria-hidden="true"></div><h2>Ready to push back?</h2><p>Sign in to keep your conversations.</p></div>
@@ -323,14 +324,14 @@ main{padding:50px 16px 8px}
 <button class="go">Start rehearsing</button>
 <footer>Made with Python and FastAPI.</footer>
 </section>
-<section id="home" hidden><p><button class="quiet" onclick="location.hash='';location.reload()">← Home</button></p><h1>Who are you facing?</h1><div id="levels"><button data-l="easy" aria-pressed="false">Easy</button><button data-l="realistic" aria-pressed="true">Realistic</button><button data-l="stubborn" aria-pressed="false">Stubborn</button></div><p id="about">Realistic: a sceptical, everyday opponent.</p><div id="list"></div>
+<section id="home" hidden><p><button type="button" class="back" onclick="showHome()" aria-label="Back to home" title="Back to home">←</button></p><h1>Who are you facing?</h1><div id="levels"><button data-l="easy" aria-pressed="false">Easy</button><button data-l="realistic" aria-pressed="true">Realistic</button><button data-l="stubborn" aria-pressed="false">Stubborn</button></div><p id="about">Realistic: a sceptical, everyday opponent.</p><div id="list"></div>
 <h2 style="margin-top:40px">Past conversations</h2><div id="past"></div><button type="button" class="quiet" id="wipe">Clear history</button></section>
-<section id="profile" hidden><p><button onclick="location.hash='';location.reload()">← Home</button></p>
+<section id="profile" hidden><p><button type="button" class="back" onclick="showHome()" aria-label="Back to home" title="Back to home">←</button></p>
 <h1>Your profile</h1><div id="pgate" hidden></div>
 <div id="pbody"><div id="pwho"></div><div id="pstats"></div><h2>Wins by situation and difficulty</h2><div id="pgrid"></div>
 <p id="pnote">Finished games only. Stats are self-reported, not verified.</p><button id="pshare">Share my stats</button> <button id="pdl">Download image</button></div></section>
 <section id="game" hidden>
-<p><button class="quiet" type="button" onclick="showPick()">← All conversations</button></p>
+<p><button type="button" class="back" onclick="showPick()" aria-label="Back to scenarios" title="Back to scenarios">←</button></p>
 <div id="hud"><header><div class="face" id="face"><i></i></div><div style="flex:1"><h2 id="who"></h2><div id="goal"></div><div class="meterrow"><div class="bar" role="meter" aria-label="Trust" id="bar"><div id="trust"></div></div><b id="pct"></b></div><div id="info"></div></div></header>
 <div id="checks"></div></div>
 <div id="log" aria-live="polite"></div>
@@ -340,7 +341,7 @@ main{padding:50px 16px 8px}
 
 </section></main>
 <script>
-const $=id=>document.getElementById(id);let sid,sb,user,cloud=[],SC={};const split=t=>String(t).replace(/\s*(?=(Mom|Dad):)/g,'\n').trim();
+const $=id=>document.getElementById(id);let round=0,sid,sb,user,cloud=[],SC={};const split=t=>String(t).replace(/\s*(?=(Mom|Dad):)/g,'\n').trim();
 function art(k,m){
  const mouth=m==='sad'||m==='stern'?'q9 -8 18 0':m==='glad'?'q9 11 18 0':'h18', brow=m==='sad'?7:m==='stern'?-7:0;
  const head=(t,skin,back,front,extra)=>`<g transform="${t}">${back}<circle cx="60" cy="62" r="34" fill="${skin}"/>${front}
@@ -385,7 +386,7 @@ $('opening').onclick=()=>{$('text').value=cur.line;$('text').focus()};
 api('/api/scenarios').then(all=>(SC=all,Object.entries(all)).forEach(([k,s],i)=>{
  const b=document.createElement('button');b.className='pick';b.style.animationDelay=i*.15+'s';b.style.setProperty('--c',s.color);
  const f=document.createElement('span');f.className='art';f.dataset.k=k;f.innerHTML=art(k,MOOD[level]);b.append(f);
- [['b',s.title],['span',s.who+': '+s.goal],['em','"'+s.dodge+'"'],['small',s.rating+'. '+(best()[k]?'Best: won in '+best()[k]+' messages':'Not won yet')]].forEach(([tag,t])=>{const e=document.createElement(tag);e.textContent=t;b.append(e)});
+ [['b',s.title],['span',s.who+': '+s.goal],['em','"'+s.dodge+'"'],['small',s.rating+'. '+(best()[k]?'Best: won in '+best()[k]+(best()[k]>1?' messages':' message'):'Not won yet')]].forEach(([tag,t])=>{const e=document.createElement(tag);e.textContent=t;b.append(e)});
  $('list').append(b);
  b.onclick=async()=>{b.disabled=true;sid=(await api('/api/start',{scenario:k,level})).session;cur=s;key=k;seen=[];trust=s.start+{easy:10,realistic:0,stubborn:-10}[level];
   document.body.style.setProperty('--c',s.color);$('home').hidden=true;$('game').hidden=false;setNav('game');scrollTo(0,0);
@@ -637,9 +638,9 @@ function setNav(v){$('navPick').setAttribute('aria-current',v==='home'?'page':'f
 let guest=false;
 const BLANK='<svg viewBox="0 0 24 24" fill="currentColor" opacity=".45" aria-hidden="true"><circle cx="12" cy="9" r="4.5"/><path d="M3.5 24c0-6 4-9 8.5-9s8.5 3 8.5 9z"/></svg>';
 function syncBar(){const av=AVA[getp('avatar','fox')]?getp('avatar','fox'):'fox',on=user||guest||(user===undefined&&getp('authhint')==='in');const p=$('pbtn');p.querySelector('.pav').innerHTML=on?AVA[av]:BLANK;p.querySelector('.pname').textContent=on&&getp('pname','')||'Profile'}
-function resetRound(){document.body.style.removeProperty('--c');$('log').textContent='';$('card').hidden=true;$('form').hidden=false;$('tip').textContent='';$('text').value='';lock(false);document.querySelectorAll('#list .pick').forEach(b=>b.disabled=false)}
+function resetRound(){round++;document.body.style.removeProperty('--c');$('log').textContent='';$('card').hidden=true;$('form').hidden=false;$('tip').textContent='';$('text').value='';lock(false);document.querySelectorAll('#list .pick').forEach(b=>b.disabled=false)}
 function showHome(){resetRound();['home','profile','game'].forEach(i=>$(i).hidden=true);$('landing').hidden=false;setNav('landing');window.history.replaceState(null,'',location.pathname);scrollTo(0,0)}
-function showPick(){resetRound();['landing','profile','game'].forEach(i=>$(i).hidden=true);$('home').hidden=false;setNav('home');showPast();const b=best();document.querySelectorAll('#list .pick').forEach(el=>{const k=el.querySelector('.art')?.dataset.k;if(k&&SC[k])el.querySelector('small').textContent=SC[k].rating+'. '+(b[k]?'Best: won in '+b[k]+' messages':'Not won yet')});window.history.replaceState(null,'','#pick');scrollTo(0,0)}
+function showPick(){resetRound();['landing','profile','game'].forEach(i=>$(i).hidden=true);$('home').hidden=false;setNav('home');showPast();const b=best();document.querySelectorAll('#list .pick').forEach(el=>{const k=el.querySelector('.art')?.dataset.k;if(k&&SC[k])el.querySelector('small').textContent=SC[k].rating+'. '+(b[k]?'Best: won in '+b[k]+(b[k]>1?' messages':' message'):'Not won yet')});window.history.replaceState(null,'','#pick');scrollTo(0,0)}
 syncBar();
 $('brand').onclick=showHome;$('navPick').onclick=showPick;
 $('navRules').onclick=()=>$('rules').showModal();$('rclose').onclick=()=>$('rules').close();
@@ -649,7 +650,9 @@ if(location.hash==='#pick')showPick();
 $('form').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim();if(!text||$('send').disabled)return;
  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
  lock(true);const mine=add(text,'p','me');$('text').value='';const dots=thinking();
+ const my=round;
  try{const r=await api('/api/turn',{session:sid,text},wait=>$('info').textContent='Still waiting. Trying again in '+wait+' seconds.');
+  if(my!==round)return;
   dots.remove();
   const fb=add('','small','fb'),gain=r.trust-trust,chip=(t,c)=>{const e=document.createElement('span');e.textContent=t;e.className=c;fb.append(e)};
   r.signals.forEach(x=>chip(x.replaceAll('_',' '),['vague','pushy','contradiction','shifting_story'].includes(x)?'bad':'good'));
@@ -658,10 +661,11 @@ $('form').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim(
   if(r.status!=='playing')chime(r.status==='won');
   if(r.status==='won')party();
   if(r.status!=='playing'){$('form').hidden=true;report(r.status)}}
- catch(err){dots.remove();$('face').classList.remove('think');mine.remove();$('text').value=text;$('info').textContent=err.message}
+ catch(err){if(my!==round)return;dots.remove();$('face').classList.remove('think');mine.remove();$('text').value=text;$('info').textContent=err.message}
  lock(false);$('text').focus()};
 async function report(status){const c=$('card');c.hidden=false;c.textContent='Writing your report card...';
- try{const r=await api('/api/coach',{session:sid},wait=>c.textContent='Still writing your report. Trying again in '+wait+' seconds.');c.textContent='';
+ const my=round;
+ try{const r=await api('/api/coach',{session:sid},wait=>c.textContent='Still writing your report. Trying again in '+wait+' seconds.');if(my!==round)return;c.textContent='';
   rec.report=r;keep();
   const h=document.createElement('h2');h.textContent=status==='won'?'You got it':'Not this time';c.append(h);
   const n=document.createElement('p');n.className='stat';n.textContent=trust+' / 100 trust at the end';c.append(n);
@@ -671,5 +675,5 @@ async function report(status){const c=$('card');c.hidden=false;c.textContent='Wr
 const card=()=>({type:'result',won:status==='won',title:cur.title,whoName:cur.who,who:key,mood:status==='won'?'glad':'sad',color:cur.color,level:rec.level,trust,delta:trust-startT,msgs:rec.lines.filter(l=>l[0]==='me').length,signals:rec.signals||{},needs:cur.needs||[],seen:[...seen],name:getp('pname',''),av:AVA[getp('avatar','fox')]?getp('avatar','fox'):'fox'});sh.onclick=()=>shareCard(card());const dl=document.createElement('button');dl.textContent='Download image';dl.onclick=()=>shareCard(card(),true);
   setTimeout(()=>c.append(again,sh,dl));
   [['summary','What happened'],['worked','What worked'],['hurt','What hurt'],['try_this','Try saying']].forEach(([k,label])=>{const p=document.createElement('p'),b=document.createElement('b');b.textContent=label+': ';p.append(b,r[k]||'');c.append(p)})}
- catch(err){c.textContent=err.message;const b=document.createElement('button');b.textContent='Retry report';b.onclick=()=>report(status);c.append(b)}}
+ catch(err){if(my!==round)return;c.textContent=err.message;const b=document.createElement('button');b.textContent='Retry report';b.onclick=()=>report(status);c.append(b)}}
 </script></html>
