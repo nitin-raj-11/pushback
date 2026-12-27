@@ -279,7 +279,7 @@ main .back:hover,.tb-nav button:hover{transform:translate(1px,1px);box-shadow:1p
 <hr><button type="button" id="google"><img src="/static/google.png" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:10px" onerror="this.remove()">Continue with Google</button> <button type="button" id="close" aria-label="Close">✕</button></form></dialog>
 <dialog id="rules"><div id="rhead"><h2>How PushBack works</h2><p>Convince sceptical characters in 10 messages or less.</p><button type="button" id="rclose" aria-label="Close">✕</button></div>
 <div id="rbody">
- <p><b>To win:</b> Reach <b>75+ trust</b> and tick off every required checkmark before your 10 messages run out. Dropping to 5 trust ends the round early.</p>
+ <p><b>To win:</b> Reach <b>75+ trust</b> and tick off every required checkmark before your 10 messages run out. The earliest you can win is your second message. Dropping to 5 trust ends the round early.</p>
  <div><h3>What builds trust</h3><div class="rgrid">
   <div class="rchip good"><b>Honest (+10)</b>Admit your own mistake, delay, or limitation.</div>
   <div class="rchip good"><b>Evidence (+12)</b>Share concrete facts, numbers, or finished work.</div>
@@ -287,6 +287,7 @@ main .back:hover,.tb-nav button:hover{transform:translate(1px,1px);box-shadow:1p
   <div class="rchip good"><b>Addresses worry (+14)</b>Directly answer what concerns them most.</div>
  </div></div>
  <div><h3>What hurts trust</h3><div class="rgrid">
+  <div class="rchip bad"><b>Insult (−40)</b>Abuse or threats end the round as a loss.</div>
   <div class="rchip bad"><b>Vague (−8)</b>Pleading, polite promises, or bare excuses.</div>
   <div class="rchip bad"><b>Shifting story (−12)</b>Piling new excuses on top of earlier ones.</div>
   <div class="rchip bad"><b>Pushy (−15)</b>Guilt-trips, anger, threats, or demands.</div>
@@ -677,7 +678,7 @@ $('form').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim(
   if(my!==round)return;
   dots.remove();
   const fb=add('','small','fb'),gain=r.trust-trust,chip=(t,c)=>{const e=document.createElement('span');e.textContent=t;e.className=c;fb.append(e)};
-  r.signals.forEach(x=>chip(x.replaceAll('_',' '),['vague','pushy','contradiction','shifting_story'].includes(x)?'bad':'good'));
+  r.signals.forEach(x=>chip(x.replaceAll('_',' '),['vague','pushy','contradiction','shifting_story','insult'].includes(x)?'bad':'good'));
   chip((gain>0?'+':'')+gain+' trust',gain<0?'bad':gain>0?'good':'');
   add(r.reply);mood(r.trust);react(gain);sid=r.session;seen=r.seen;trust=r.trust;checks();rec.lines.push(['me',text],['them',r.reply]);r.signals.forEach(x=>rec.signals[x]=(rec.signals[x]||0)+1);rec.status=r.status;rec.trust=r.trust;keep();if(r.status!=='playing')save(r.status==='won',10-r.left);$('info').textContent=r.left+' messages left';
   if(r.status!=='playing')chime(r.status==='won');

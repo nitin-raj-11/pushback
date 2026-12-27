@@ -34,7 +34,7 @@ def unpack(token):
 @app.get("/api/config")
 def config():
     return {"url": os.getenv("SUPABASE_URL"), "key": os.getenv("SUPABASE_KEY")}
-POINTS = dict(evidence=12, honest=10, plan=12, addresses_worry=14, vague=-8, pushy=-15, contradiction=-25, shifting_story=-12)
+POINTS = dict(evidence=12, honest=10, plan=12, addresses_worry=14, vague=-8, pushy=-15, contradiction=-25, shifting_story=-12, insult=-40)
 MAX_TURNS = 10
 LEVELS = {"easy": (10, 1.2, "Difficulty: be fairly open-minded."),
           "realistic": (0, 1.0, "Difficulty: be sceptical, like a real person."),
@@ -52,6 +52,8 @@ Claims the user made earlier: {claims}
 Judge ONLY the user's latest message. Signals:
 evidence = concrete fact or achievement; honest = admits a fault or limit; plan = a specific next step toward the goal WITH a date or time (an excuse or errand is not a plan);
 addresses_worry = answers your actual concern; vague = no substance; pushy = threat, guilt or demand;
+insult = abuse, slurs, mockery, sexual remarks or threats of harm aimed at you or your family, in any language, even next to good points
+(swearing about the user's own situation is not an insult);
 contradiction = conflicts with an earlier claim;
 shifting_story = adds a new or bigger excuse on top of earlier ones. Question it directly.
 Offering a document or other proof counts as evidence. A repair or illness with no next step is not a plan.
@@ -145,7 +147,10 @@ def turn(body: Turn):
     if out.get("claim"):
         s["claims"].append(out["claim"])
     reply = str(out.get("reply", "..."))
-    if s["trust"] >= 75 and set(sc["needs"]) <= set(s["seen"]):
+    if "insult" in signals:
+        s["status"] = "lost"
+        reply = sc["no"]
+    elif s["turns"] >= 2 and s["trust"] >= 75 and set(sc["needs"]) <= set(s["seen"]):
         s["status"] = "won"
         reply = close(sc, s, msg)
     elif s["trust"] <= 5 or s["turns"] >= MAX_TURNS:
