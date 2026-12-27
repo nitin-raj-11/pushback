@@ -216,7 +216,7 @@ main{padding:50px 16px 8px}
 #topbar #pbtn .pav{width:28px;height:28px;border-radius:50%;overflow:hidden;display:block;flex:none;border:1.5px solid var(--ink)}
 #topbar #pbtn .pav svg{width:100%;height:100%;display:block}
 #topbar #pbtn .pname{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#topbar #auth{height:38px;padding:0 12px;font-size:.85rem;border-radius:12px}
+#topbar #auth{background:var(--card);color:var(--ink);height:38px;padding:0 12px;font-size:.85rem;border-radius:12px}
 #topbar #mute{width:38px;height:38px;padding:0;border-radius:12px;display:grid;place-items:center;background:var(--card);color:var(--ink)}
 #topbar #mute[aria-pressed=true]{opacity:.65}
 #topbar #theme{width:58px;height:34px;padding:0;border-radius:20px;background:var(--card);flex:none}
@@ -444,7 +444,7 @@ if(!calm){const seeIt=new IntersectionObserver(list=>list.forEach(x=>{if(!x.isIn
    const tick=now=>{const p=Math.max(0,Math.min(1,(now-from)/900));b.textContent=Math.round(end*p);if(p<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)})}),{threshold:.2});
  document.querySelectorAll('#landing h2,#landing .cols>div,#landing ol li,.stats').forEach(e=>{e.classList.add('reveal');seeIt.observe(e)})}
 const hint=getp('authhint','');if(hint){$('auth').hidden=false;$('auth').textContent=hint==='in'?'Sign out':'Sign in'}
-fetch('/api/config').then(r=>r.json()).then(async cfg=>{if(!cfg.url||!cfg.key){$('auth').hidden=true;setp('authhint','');return}
+fetch('/api/config').then(r=>r.json()).then(async cfg=>{if(!cfg.url||!cfg.key){guest=true;syncBar();$('auth').hidden=true;setp('authhint','');return}
  await new Promise(ok=>{const tag=document.createElement('script');tag.src='https://'+'cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';tag.onload=tag.onerror=ok;document.head.append(tag)});
  if(!window.supabase){$('auth').hidden=true;setp('authhint','');return}
  sb=supabase.createClient(cfg.url,cfg.key);$('auth').hidden=false;
@@ -456,7 +456,7 @@ fetch('/api/config').then(r=>r.json()).then(async cfg=>{if(!cfg.url||!cfg.key){$
    const {data,error}=e.submitter&&e.submitter.value==='up'?await sb.auth.signUp(creds):await sb.auth.signInWithPassword(creds);
    if(error||!data.session){$('lerr').textContent=error?error.message.replace(/email/gi,'username'):'Account created, but sign-in is blocked. Turn off email confirmation in Supabase.';return}
    $('lerr').textContent='';$('creds').reset();$('login').close()};
-  sb.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{user=session&&session.user;setp('authhint',user?'in':'out');$('auth').textContent=user?'Sign out':'Sign in';
+  sb.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{user=session&&session.user;syncBar();setp('authhint',user?'in':'out');$('auth').textContent=user?'Sign out':'Sign in';
    cloud=user?((await sb.from('chats').select('data').order('updated_at',{ascending:false}).limit(500)).data||[]).map(x=>x.data):[];showPast();if(!$('profile').hidden)profile()}))}).catch(()=>{$('auth').hidden=true;setp('authhint','')});
 ['professor','parents','raise'].forEach(k=>{const a=document.createElement('span');a.className='art';a.innerHTML=art(k,'glad');$('trio').append(a)});
 let editing=false,editingAv=false,tmpAv='fox';
@@ -634,7 +634,9 @@ async function shareCard(o,dl){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pushback.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 function setNav(v){$('navPick').setAttribute('aria-current',v==='home'?'page':'false');$('pbtn').setAttribute('aria-current',v==='profile'?'page':'false')}
-function syncBar(){const av=AVA[getp('avatar','fox')]?getp('avatar','fox'):'fox';const p=$('pbtn');p.querySelector('.pav').innerHTML=AVA[av];p.querySelector('.pname').textContent=getp('pname','')||'Profile'}
+let guest=false;
+const BLANK='<svg viewBox="0 0 24 24" fill="currentColor" opacity=".45" aria-hidden="true"><circle cx="12" cy="9" r="4.5"/><path d="M3.5 24c0-6 4-9 8.5-9s8.5 3 8.5 9z"/></svg>';
+function syncBar(){const av=AVA[getp('avatar','fox')]?getp('avatar','fox'):'fox',on=user||guest||(user===undefined&&getp('authhint')==='in');const p=$('pbtn');p.querySelector('.pav').innerHTML=on?AVA[av]:BLANK;p.querySelector('.pname').textContent=on&&getp('pname','')||'Profile'}
 function resetRound(){document.body.style.removeProperty('--c');$('log').textContent='';$('card').hidden=true;$('form').hidden=false;$('tip').textContent='';$('text').value='';lock(false);document.querySelectorAll('#list .pick').forEach(b=>b.disabled=false)}
 function showHome(){resetRound();['home','profile','game'].forEach(i=>$(i).hidden=true);$('landing').hidden=false;setNav('landing');window.history.replaceState(null,'',location.pathname);scrollTo(0,0)}
 function showPick(){resetRound();['landing','profile','game'].forEach(i=>$(i).hidden=true);$('home').hidden=false;setNav('home');showPast();const b=best();document.querySelectorAll('#list .pick').forEach(el=>{const k=el.querySelector('.art')?.dataset.k;if(k&&SC[k])el.querySelector('small').textContent=SC[k].rating+'. '+(b[k]?'Best: won in '+b[k]+' messages':'Not won yet')});window.history.replaceState(null,'','#pick');scrollTo(0,0)}
