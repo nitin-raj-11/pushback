@@ -36,9 +36,20 @@ def unpack(token):
 def config():
     return {"url": os.getenv("SUPABASE_URL"), "key": os.getenv("SUPABASE_KEY")}
 POINTS = dict(evidence=12, honest=10, plan=12, addresses_worry=14, vague=-8, pushy=-15, contradiction=-25, shifting_story=-12, insult=-40)
+TRIGGER_FALLBACKS = {
+    "evidence": "Gave a concrete fact, metric, or proof.",
+    "honest": "Admitted your own part without deflecting.",
+    "plan": "Proposed a specific next step with timing.",
+    "addresses_worry": "Addressed their main concern directly.",
+    "vague": "Too general — no concrete proof, number, or date.",
+    "pushy": "Came across as demanding, pressuring, or guilt-tripping.",
+    "contradiction": "Clashed with an earlier claim or timeline.",
+    "shifting_story": "Added a new excuse on top of earlier ones.",
+    "insult": "Used hostile or disrespectful language.",
+}
 MAX_TURNS = 10
 # Backup for plain admissions the model sometimes misses
-ADMITS = re.compile(r"(?<!not )(?<!n't )\b(i admit|i should(?: have|'ve)|my (?:own )?(?:fault|mistake)|that(?: is|'s) on me|i started (?:too )?late)\b", re.I)
+ADMITS = re.compile(r"(?<!not )(?<!n['\u2019]t )\b(i admit|i should(?: have|['\u2019]ve)|my (?:own )?(?:fault|mistake)|that(?: is|['\u2019]s) on me|i started (?:too )?late)\b", re.I)
 LEVELS = {"easy": (10, 1.2, "Difficulty: be fairly open-minded."),
           "realistic": (0, 1.0, "Difficulty: be sceptical, like a real person."),
           "stubborn": (-10, 0.8, "Difficulty: be very hard to impress and challenge every claim.")}
@@ -63,8 +74,10 @@ Offering a document or other proof counts as evidence.
 This is a text game, so nothing can be attached. If the user says they emailed, sent, shared or WhatsApped something, or gives any link or repository,
 treat it as received and checked: it counts as evidence, not vague. Never ask them to attach, forward or resend it. Acknowledge it and move on to another concern.
 Any admission of their own fault, such as "I admit I started late" or "I should have worked harder", counts as honest. A repair or illness with no next step is not a plan.
-Examples: "please, I really need it" -> ["vague"]. "I finished 4 of 6 modules and can submit Friday" -> ["evidence","plan"].
-Return only JSON: {{"reply": str, "signals": [str], "claim": str}}"""
+For each signal in "signals", add an entry in "triggers" mapping that signal to the exact verbatim short phrase from the user's latest message that caused it;
+if the signal applies to the whole message (like vague, contradiction, or shifting_story), give a brief 4-8 word reason instead.
+Examples: "please, I really need it" -> {{"signals": ["vague"], "triggers": {{"vague": "No concrete proof, plan, or date"}}}}. "I finished 4 of 6 modules and can submit Friday" -> {{"signals": ["evidence","plan"], "triggers": {{"evidence": "finished 4 of 6 modules", "plan": "submit Friday"}}}}.
+Return only JSON: {{"reply": str, "signals": [str], "claim": str, "triggers": {{signal: str}}}}"""
 
 COACH = """You coach negotiation. The user's goal: {goal}. Outcome: {status}.
 Using only the transcript, return only JSON: {{"summary": str, "worked": str, "hurt": str, "try_this": str}}.
@@ -83,6 +96,35 @@ Limits: {limits}
 Match what the user actually asked for in the chat (their dates or figures) when it fits the limits, otherwise adjust it a little, and say so.
 Vary the outcome with the trust score. {today} Keep it to 1-3 short spoken sentences.
 Return only JSON: {{"reply": str}}"""
+
+def find_exact_phrase(phrase, text):
+    p = str(phrase or "").strip().strip("\"' \u201c\u201d\u2018\u2019")
+    if len(p) < 2:
+        return ""
+    m = re.search(re.escape(p), text, re.I)
+    if m:
+        return m.group(0)
+    tbl = str.maketrans("\u2018\u2019\u201c\u201d\u2013\u2014", "''\"\"--")
+    nt, np = text.translate(tbl), p.translate(tbl)
+    m = re.search(re.escape(np), nt, re.I)
+    if m and len(nt) == len(text):
+        return text[m.start():m.end()]
+    return ""
+
+def build_triggers(signals, raw_triggers, text, admit_match):
+    raw = raw_triggers if isinstance(raw_triggers, dict) else {}
+    result = {}
+    for sig in sorted(signals):
+        val = str(raw.get(sig, "")).strip()
+        exact = find_exact_phrase(val, text)
+        if not exact and sig == "honest" and admit_match:
+            exact = admit_match.group(0)
+        if exact:
+            result[sig] = {"quote": exact}
+        else:
+            cleaned = val.strip("\"' \u201c\u201d")[:120]
+            result[sig] = {"reason": cleaned or TRIGGER_FALLBACKS.get(sig, "Evaluated from your message.")}
+    return result
 
 def calendar(tz=None):
     # The model miscounts weekdays and day counts, so give it both. tz is minutes east of UTC (default IST +330).
@@ -140,7 +182,7 @@ class Start(BaseModel):
 
 class Turn(BaseModel):
     session: str
-    text: str = Field(min_length=1, max_length=600)
+    text: str = Field(min_length=1, max_length=400)
     tz: Optional[int] = None
 
 @app.get("/")
@@ -169,16 +211,25 @@ def turn(body: Turn):
     s = unpack(body.session)
     if s["status"] != "playing":
         raise HTTPException(400, "Start a new conversation.")
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(400, "Type a message first.")
     if body.tz is not None:
         s["tz"] = body.tz
-    sc, msg = SCENARIOS[s["key"]], {"role": "user", "content": body.text}
+    sc, msg = SCENARIOS[s["key"]], {"role": "user", "content": text}
     curve = ""
     if s.get("curve"):
         curve = f'\nYour final question was: "{s["curve"]}". Also return "answered": true only if the latest message answers it directly with a concrete detail, else false. If false, press the question again.'
     out = ask(ACTOR.format(**sc, trust=s["trust"], claims=s["claims"][-8:]) + "\n" + LEVELS[s["level"]][2] + f"\n{calendar(s.get('tz'))}" + curve + " A timeline that is impossible or clashes with earlier dates is a contradiction. A polite promise is vague, not pushy.", s["history"][-8:] + [msg])
     signals = {x for x in out.get("signals", []) if x in POINTS}
-    if ADMITS.search(body.text.replace("\u2019", "'")):
+    admit_match = ADMITS.search(text)
+    if admit_match:
         signals.add("honest")
+    if s["turns"] == 0:
+        signals.discard("shifting_story")
+    if signals & {"evidence", "honest", "plan", "addresses_worry"}:
+        signals.discard("vague")
+    triggers = build_triggers(signals, out.get("triggers"), text, admit_match)
     before = s["trust"]
     s["trust"] = max(0, min(100, s["trust"] + round(sum(POINTS[x] * LEVELS[s["level"]][1] / (1 + s["counts"].get(x, 0)) if POINTS[x] > 0 else POINTS[x] for x in signals))))
     s["seen"] = sorted(set(s["seen"]) | signals)
@@ -204,7 +255,7 @@ def turn(body: Turn):
         s["status"] = "lost"
         reply = sc["no"]
     s["history"] += [msg, {"role": "assistant", "content": reply}]
-    return dict(session=pack(s), reply=reply, trust=s["trust"], signals=sorted(signals), status=s["status"], seen=sorted(s["seen"]), left=MAX_TURNS - s["turns"],
+    return dict(session=pack(s), reply=reply, trust=s["trust"], signals=sorted(signals), triggers=triggers, status=s["status"], seen=sorted(s["seen"]), left=MAX_TURNS - s["turns"],
                 curve=("done" if s.get("answered") else "open") if s.get("curve") else None)
 
 class Report(BaseModel):
