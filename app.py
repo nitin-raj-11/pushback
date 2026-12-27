@@ -1,5 +1,6 @@
 import base64, hashlib, hmac, json, os, re, secrets
 from pathlib import Path
+from typing import Optional
 from fastapi.staticfiles import StaticFiles
 from datetime import datetime, timedelta, timezone
 import openai
@@ -83,11 +84,13 @@ Match what the user actually asked for in the chat (their dates or figures) when
 Vary the outcome with the trust score. {today} Keep it to 1-3 short spoken sentences.
 Return only JSON: {{"reply": str}}"""
 
-def calendar():
-    # The model miscounts weekdays, so give it the dates. India time, since Vercel runs on UTC.
-    now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
-    days = "; ".join(f"{now + timedelta(n):%A %d %B %Y}" for n in range(15))
-    return f"Today is {now:%A %d %B %Y}. Use only these weekday and date pairs: {days}."
+def calendar(tz=None):
+    # The model miscounts weekdays, so give it the user's local date and time. tz is minutes east of UTC (default IST +330).
+    offset = 330 if tz is None else max(-720, min(840, int(tz)))
+    now = datetime.now(timezone(timedelta(minutes=offset)))
+    clock = now.strftime("%I:%M %p").lstrip("0")
+    days = "; ".join(f"{now + timedelta(days=n):%A %d %B %Y}" for n in range(-2, 15))
+    return f"Today is {now:%A %d %B %Y} and the local time is {clock}. Use only these weekday and date pairs: {days}."
 
 CURVE = """You play {who} in a negotiation practice game. {persona}
 The user wants to: {goal}. They have nearly convinced you, but you have one last doubt.
@@ -100,13 +103,13 @@ FALLBACK = {"professor": "Before I decide: what exactly is left, and why will it
 
 def curveball(key, s, msg):
     try:
-        return str(ask(CURVE.format(**SCENARIOS[key], today=calendar()), s["history"][-8:] + [msg])["reply"])
+        return str(ask(CURVE.format(**SCENARIOS[key], today=calendar(s.get("tz"))), s["history"][-8:] + [msg])["reply"])
     except Exception:
         return FALLBACK[key]
 
 def close(sc, s, msg):
     try:
-        out = ask(CLOSER.format(**sc, trust=s["trust"], today=calendar()), s["history"][-10:] + [msg])
+        out = ask(CLOSER.format(**sc, trust=s["trust"], today=calendar(s.get("tz"))), s["history"][-10:] + [msg])
         return str(out["reply"])
     except Exception:
         return sc["yes"]
@@ -132,10 +135,12 @@ def ask(system, messages):
 class Start(BaseModel):
     scenario: str
     level: str = "realistic"
+    tz: Optional[int] = None
 
 class Turn(BaseModel):
     session: str
     text: str = Field(min_length=1, max_length=600)
+    tz: Optional[int] = None
 
 @app.get("/")
 def home():
@@ -155,7 +160,7 @@ def start(body: Start):
         raise HTTPException(404, "Unknown scenario")
     sc = SCENARIOS[body.scenario]
     state = dict(key=body.scenario, trust=sc["start"] + LEVELS[body.level][0], level=body.level, turns=0, claims=[], seen=[], counts={}, status="playing",
-                         history=[{"role": "assistant", "content": sc["opener"]}])
+                         tz=body.tz, history=[{"role": "assistant", "content": sc["opener"]}])
     return {"session": pack(state)}
 
 @app.post("/api/turn")
@@ -163,11 +168,13 @@ def turn(body: Turn):
     s = unpack(body.session)
     if s["status"] != "playing":
         raise HTTPException(400, "Start a new conversation.")
+    if body.tz is not None:
+        s["tz"] = body.tz
     sc, msg = SCENARIOS[s["key"]], {"role": "user", "content": body.text}
     curve = ""
     if s.get("curve"):
         curve = f'\nYour final question was: "{s["curve"]}". Also return "answered": true only if the latest message answers it directly with a concrete detail, else false. If false, press the question again.'
-    out = ask(ACTOR.format(**sc, trust=s["trust"], claims=s["claims"][-8:]) + "\n" + LEVELS[s["level"]][2] + f"\n{calendar()}" + curve + " A timeline that is impossible or clashes with earlier dates is a contradiction. A polite promise is vague, not pushy.", s["history"][-8:] + [msg])
+    out = ask(ACTOR.format(**sc, trust=s["trust"], claims=s["claims"][-8:]) + "\n" + LEVELS[s["level"]][2] + f"\n{calendar(s.get('tz'))}" + curve + " A timeline that is impossible or clashes with earlier dates is a contradiction. A polite promise is vague, not pushy.", s["history"][-8:] + [msg])
     signals = {x for x in out.get("signals", []) if x in POINTS}
     if ADMITS.search(body.text.replace("\u2019", "'")):
         signals.add("honest")

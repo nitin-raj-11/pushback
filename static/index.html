@@ -405,7 +405,7 @@ api('/api/scenarios').then(all=>(SC=all,Object.entries(all)).forEach(([k,s],i)=>
  const f=document.createElement('span');f.className='art';f.dataset.k=k;f.innerHTML=art(k,MOOD[level]);b.append(f);
  [['b',s.title],['span',s.who+': '+s.goal],['em','"'+s.dodge+'"'],['small',s.rating+'. '+(best()[k]?'Best: won in '+best()[k]+(best()[k]>1?' messages':' message'):'Not won yet')]].forEach(([tag,t])=>{const e=document.createElement(tag);e.textContent=t;b.append(e)});
  $('list').append(b);
- b.onclick=async()=>{b.disabled=true;sid=(await api('/api/start',{scenario:k,level})).session;cur=s;key=k;seen=[];curve=null;trust=s.start+{easy:10,realistic:0,stubborn:-10}[level];
+ b.onclick=async()=>{b.disabled=true;sid=(await api('/api/start',{scenario:k,level,tz:-new Date().getTimezoneOffset()})).session;cur=s;key=k;seen=[];curve=null;trust=s.start+{easy:10,realistic:0,stubborn:-10}[level];
   document.body.style.setProperty('--c',s.color);$('home').hidden=true;$('game').hidden=false;setNav('game');scrollTo(0,0);
   $('who').textContent=s.who;$('goal').textContent=s.goal;$('info').textContent='10 messages to win them over';mood(trust);checks();add(s.opener);rec={id:crypto.randomUUID(),key:k,title:s.title,who:s.who,level,when:Date.now(),signals:{},lines:[['them',s.opener]]}}
 }));
@@ -682,7 +682,7 @@ $('form').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim(
  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
  lock(true);const mine=add(text,'p','me');$('text').value='';fit();const dots=thinking();
  const my=round;
- try{const r=await api('/api/turn',{session:sid,text},wait=>$('info').textContent='Still waiting. Trying again in '+wait+' seconds.');
+ try{const r=await api('/api/turn',{session:sid,text,tz:-new Date().getTimezoneOffset()},wait=>$('info').textContent='Still waiting. Trying again in '+wait+' seconds.');
   if(my!==round)return;
   dots.remove();
   const fb=add('','small','fb'),gain=r.trust-trust,chip=(t,c)=>{const e=document.createElement('span');e.textContent=t;e.className=c;fb.append(e)};
