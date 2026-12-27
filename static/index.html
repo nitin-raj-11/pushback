@@ -263,7 +263,13 @@ main .back{width:40px;height:40px;padding:0;display:grid;place-items:center;bord
 .tb-nav button{background:var(--card);border-color:var(--ink);box-shadow:2px 2px 0 var(--shadow)}
 main .back,.tb-nav button{transition:transform .12s,box-shadow .12s}
 main .back:hover,.tb-nav button:hover{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--shadow)}
+#busy{position:fixed;inset:0;z-index:20;background:var(--paper);padding:14px 16px;text-align:center}
+#busy div{max-width:960px;margin:0 auto 20px}
+#busy i{display:block;height:44px;border-radius:14px;background:linear-gradient(90deg,#8882 25%,#8884 50%,#8882 75%) 0 0/200% 100%;animation:shimmer 1.2s linear infinite}
+#busy .tall{height:180px}
+@keyframes shimmer{to{background-position:-200% 0}}
 </style>
+<div id="busy" role="status" hidden><div><i></i></div><h2 id="busytext"></h2><div><i class="tall"></i></div><div><i></i></div><div><i></i></div></div>
 <div id="tools"></div>
 <dialog id="login"><form id="creds"><div id="banner"><div id="trio" aria-hidden="true"></div><h2>Ready to push back?</h2><p>Sign in to keep your conversations.</p></div>
 <input id="uname" placeholder="Username" autocomplete="username" pattern="[A-Za-z0-9_]{3,20}" title="3 to 20 letters, numbers or _" required>
@@ -344,7 +350,10 @@ main .back:hover,.tb-nav button:hover{transform:translate(1px,1px);box-shadow:1p
 
 </section></main>
 <script>
-const $=id=>document.getElementById(id);let round=0,sid,sb,user,cloud=[],SC={};const split=t=>String(t).replace(/\s*(?=(Mom|Dad):)/g,'\n').trim();
+function busy(way){try{sessionStorage.setItem('pbauth',way)}catch(e){}document.getElementById('busytext').textContent=way==='in'?'Signing you in…':'Signing you out…';document.getElementById('busy').hidden=false;clearTimeout(busyTimer);busyTimer=setTimeout(done,15000)}
+function done(){try{sessionStorage.removeItem('pbauth')}catch(e){}document.getElementById('busy').hidden=true;clearTimeout(busyTimer)}
+addEventListener('pageshow',e=>{if(e.persisted)done()});
+const $=id=>document.getElementById(id);let busyTimer,round=0,sid,sb,user,cloud=[],SC={};const split=t=>String(t).replace(/\s*(?=(Mom|Dad):)/g,'\n').trim();
 function art(k,m){
  const mouth=m==='sad'||m==='stern'?'q9 -8 18 0':m==='glad'?'q9 11 18 0':'h18', brow=m==='sad'?7:m==='stern'?-7:0;
  const head=(t,skin,back,front,extra)=>`<g transform="${t}">${back}<circle cx="60" cy="62" r="34" fill="${skin}"/>${front}
@@ -447,21 +456,29 @@ if(!calm){const seeIt=new IntersectionObserver(list=>list.forEach(x=>{if(!x.isIn
   x.target.matches('.stats')&&x.target.querySelectorAll('b').forEach(b=>{const end=+b.textContent,from=performance.now();
    const tick=now=>{const p=Math.max(0,Math.min(1,(now-from)/900));b.textContent=Math.round(end*p);if(p<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)})}),{threshold:.2});
  document.querySelectorAll('#landing h2,#landing .cols>div,#landing ol li,.stats').forEach(e=>{e.classList.add('reveal');seeIt.observe(e)})}
+try{const way=sessionStorage.getItem('pbauth');if(way)busy(way)}catch(e){}
 const hint=getp('authhint','');if(hint){$('auth').hidden=false;$('auth').textContent=hint==='in'?'Sign out':'Sign in'}
-fetch('/api/config').then(r=>r.json()).then(async cfg=>{if(!cfg.url||!cfg.key){guest=true;syncBar();$('auth').hidden=true;setp('authhint','');return}
+fetch('/api/config').then(r=>r.json()).then(async cfg=>{if(!cfg.url||!cfg.key){guest=true;syncBar();done();$('auth').hidden=true;setp('authhint','');return}
  await new Promise(ok=>{const tag=document.createElement('script');tag.src='https://'+'cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';tag.onload=tag.onerror=ok;document.head.append(tag)});
- if(!window.supabase){$('auth').hidden=true;setp('authhint','');return}
- sb=supabase.createClient(cfg.url,cfg.key);$('auth').hidden=false;
-  $('auth').onclick=()=>user?sb.auth.signOut():$('login').showModal();
+ if(!window.supabase){done();$('auth').hidden=true;setp('authhint','');return}
+ sb=supabase.createClient(cfg.url,cfg.key);let uid;$('auth').hidden=false;
+  $('auth').onclick=async()=>{if(!user)return $('login').showModal();busy('out');const {error}=await sb.auth.signOut();if(error){done();alert('Could not sign out. Try again.')}};
   $('close').onclick=()=>$('login').close();
-  $('google').onclick=()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});
+  $('google').onclick=()=>($('login').close(),busy('in'),sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}}));
   $('creds').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='Please wait...';
    const creds={email:$('uname').value.toLowerCase()+'@users.pushback-red.vercel.app',password:$('pass').value};
+   busy('in');
    const {data,error}=e.submitter&&e.submitter.value==='up'?await sb.auth.signUp(creds):await sb.auth.signInWithPassword(creds);
-   if(error||!data.session){$('lerr').textContent=error?error.message.replace(/email/gi,'username'):'Account created, but sign-in is blocked. Turn off email confirmation in Supabase.';return}
+   if(error||!data.session){done();$('lerr').textContent=error?error.message.replace(/email/gi,'username'):'Account created, but sign-in is blocked. Turn off email confirmation in Supabase.';return}
    $('lerr').textContent='';$('creds').reset();$('login').close()};
-  sb.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{user=session&&session.user;syncBar();setp('authhint',user?'in':'out');$('auth').textContent=user?'Sign out':'Sign in';
-   cloud=user?((await sb.from('chats').select('data').order('updated_at',{ascending:false}).limit(500)).data||[]).map(x=>x.data):[];showPast();if(!$('profile').hidden)profile()}))}).catch(()=>{$('auth').hidden=true;setp('authhint','')});
+  sb.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{user=session&&session.user;const id=user?user.id:null;
+   if(id===uid)return;uid=id;setp('authhint',user?'in':'out');$('auth').textContent=user?'Sign out':'Sign in';
+   try{let rows=[];
+    if(user){const fresh=(await sb.auth.getUser()).data.user;if(uid!==id)return;const m=(fresh||user).user_metadata||{};
+     setp('pname',m.pb_name||'');setp('avatar',m.pb_avatar||'fox');
+     rows=(await sb.from('chats').select('data').order('updated_at',{ascending:false}).limit(500)).data||[]}
+    if(uid!==id)return;cloud=rows.map(x=>x.data);syncBar();showPast();if(!$('profile').hidden)profile()}
+   finally{if(uid===id)done()}}))}).catch(()=>{done();$('auth').hidden=true;setp('authhint','')});
 ['professor','parents','raise'].forEach(k=>{const a=document.createElement('span');a.className='art';a.innerHTML=art(k,'glad');$('trio').append(a)});
 let editing=false,editingAv=false,tmpAv='fox';
 const AVA=(()=>{const w=(bg,body)=>`<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="60" fill="${bg}"/>${body}</svg>`,e=(x,y,r=3.5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#1d1b3a"/>`;return{
@@ -485,11 +502,11 @@ function profile(){resetRound();['landing','home','game'].forEach(i=>$(i).hidden
  const st=stats(),av=AVA[getp('avatar','fox')]?getp('avatar','fox'):'fox';$('pwho').textContent='';
  const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=f;return x},ar=document.createElement('div');ar.className='arow';
  if(editingAv){Object.keys(AVA).forEach(k=>{const b=document.createElement('button');b.className='av';b.setAttribute('aria-pressed',k===tmpAv);b.setAttribute('aria-label','Avatar '+k);b.innerHTML=AVA[k];b.onclick=()=>{tmpAv=k;profile()};ar.append(b)});
-  ar.append(mk('Save',()=>{setp('avatar',tmpAv);editingAv=false;profile()}),mk('Cancel',()=>{editingAv=false;profile()}))}
+  ar.append(mk('Save',()=>{setp('avatar',tmpAv);saveAccount();editingAv=false;profile()}),mk('Cancel',()=>{editingAv=false;profile()}))}
  else{const b=document.createElement('div');b.className='av big';b.setAttribute('aria-pressed','true');b.innerHTML=AVA[av];ar.append(b,mk('Edit picture',()=>{editingAv=true;tmpAv=av;profile()}))}
  $('pwho').append(ar);
  const row=document.createElement('div');row.className='nrow';
- if(editing){const i=document.createElement('input'),save=()=>{setp('pname',i.value.trim());editing=false;profile()};i.value=getp('pname','');i.maxLength=20;i.placeholder='Your display name';i.setAttribute('aria-label','Display name');
+ if(editing){const i=document.createElement('input'),save=()=>{setp('pname',i.value.trim());saveAccount();editing=false;profile()};i.value=getp('pname','');i.maxLength=20;i.placeholder='Your display name';i.setAttribute('aria-label','Display name');
   i.onkeydown=e=>{if(e.key==='Enter')save();if(e.key==='Escape'){editing=false;profile()}};row.append(i,mk('Save',save),mk('Cancel',()=>{editing=false;profile()}));setTimeout(()=>i.focus())}
  else{const n=document.createElement('b');n.textContent=getp('pname','')||'Unnamed player';row.append(n,mk('Edit',()=>{editing=true;profile()}))}
  $('pwho').append(row);
@@ -637,6 +654,8 @@ async function shareCard(o,dl){
  if(!dl&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:shareText});return}catch(e){if(e.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pushback.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
+async function saveAccount(){syncBar();if(!user)return;const {error}=await sb.auth.updateUser({data:{pb_name:getp('pname',''),pb_avatar:getp('avatar','fox')}});
+ if(error)alert('Could not save your profile to your account. Try again.')}
 function setNav(v){$('navPick').setAttribute('aria-current',v==='home'?'page':'false');$('pbtn').setAttribute('aria-current',v==='profile'?'page':'false')}
 let guest=false;
 const BLANK='<svg viewBox="0 0 24 24" fill="currentColor" opacity=".45" aria-hidden="true"><circle cx="12" cy="9" r="4.5"/><path d="M3.5 24c0-6 4-9 8.5-9s8.5 3 8.5 9z"/></svg>';
