@@ -271,6 +271,7 @@ main .back:hover,.tb-nav button:hover{transform:translate(1px,1px);box-shadow:1p
 #form{align-items:flex-end}
 #text{flex:1;min-width:0;display:block;resize:none;overflow-y:auto;line-height:1.5;max-height:calc(4.5em + 28px);font:inherit;padding:12px 16px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink)}
 @media(max-height:500px) and (orientation:landscape){#form #text{padding:8px 12px;max-height:calc(4.5em + 20px)}}
+#hud{background:var(--paper);backdrop-filter:none;border-radius:0;box-shadow:0 -16px 0 var(--paper)}
 </style>
 <div id="busy" role="status" hidden><div><i></i></div><h2 id="busytext"></h2><div><i class="tall"></i></div><div><i></i></div><div><i></i></div></div>
 <div id="tools"></div>
@@ -282,7 +283,7 @@ main .back:hover,.tb-nav button:hover{transform:translate(1px,1px);box-shadow:1p
 <hr><button type="button" id="google"><img src="/static/google.png" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:10px" onerror="this.remove()">Continue with Google</button> <button type="button" id="close" aria-label="Close">✕</button></form></dialog>
 <dialog id="rules"><div id="rhead"><h2>How PushBack works</h2><p>Convince sceptical characters in 10 messages or less.</p><button type="button" id="rclose" aria-label="Close">✕</button></div>
 <div id="rbody">
- <p><b>To win:</b> Reach <b>75+ trust</b> and tick off every required checkmark before your 10 messages run out. The earliest you can win is your second message. Dropping to 5 trust ends the round early.</p>
+ <p><b>To win:</b> Reach <b>75+ trust</b> and tick off every required checkmark before your 10 messages run out. After a strong case they throw one curveball, and you must answer it to win. Dropping to 5 trust ends the round early.</p>
  <div><h3>What builds trust</h3><div class="rgrid">
   <div class="rchip good"><b>Honest (+10)</b>Admit your own mistake, delay, or limitation.</div>
   <div class="rchip good"><b>Evidence (+12)</b>Share concrete facts, numbers, or finished work.</div>
@@ -392,19 +393,19 @@ function lock(on){$('text').disabled=$('send').disabled=on}
 function mood(v){$('trust').style.width=v+'%';$('pct').textContent=v+'%';$('bar').setAttribute('aria-valuenow',v);$('face').className='art';$('face').innerHTML=art(key,v<40?'sad':v>65?'glad':'')}
 const NEED={honest:['Admit your part','Say what was your own fault.'],plan:['Give a dated plan','Name the next step and when.'],evidence:['Show evidence','Give a concrete fact or result.'],addresses_worry:['Answer their worry','Ask what concerns them, then answer it.']};
 const MOOD={easy:'glad',realistic:'',stubborn:'stern'};
-let level='realistic',cur,key,seen=[],trust=0;
+let level='realistic',cur,key,seen=[],trust=0,curve=null;
 function best(){try{return JSON.parse(localStorage.getItem('best'))||{}}catch(e){return{}}}
 function save(won,used){const all=best(),old=all[key];if(won&&!(old&&old<=used)){all[key]=used;try{localStorage.setItem('best',JSON.stringify(all))}catch(e){}}}
-function checks(){$('checks').textContent='';[...cur.needs.map(n=>[NEED[n][0],seen.includes(n)]),['Reach 75 trust',trust>=75]].forEach(([t,ok])=>{const c=document.createElement('span');c.className=ok?'done':'';c.textContent=(ok?'✓ ':'○ ')+t;$('checks').append(c)})}
+function checks(){$('checks').textContent='';[...cur.needs.map(n=>[NEED[n][0],seen.includes(n)]),['Reach 75 trust',trust>=75],...(curve?[['Answer the curveball',curve==='done']]:[])].forEach(([t,ok])=>{const c=document.createElement('span');c.className=ok?'done':'';c.textContent=(ok?'✓ ':'○ ')+t;$('checks').append(c)})}
 document.querySelectorAll('#levels button').forEach(b=>b.onclick=()=>{level=b.dataset.l;document.querySelectorAll('#list .art').forEach(f=>f.innerHTML=art(f.dataset.k,MOOD[level]));$('about').textContent={easy:'Easy: starts warmer and trusts faster.',realistic:'Realistic: a sceptical, everyday opponent.',stubborn:'Stubborn: starts cold and questions everything.'}[level];document.querySelectorAll('#levels button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-$('hint').onclick=()=>{const n=cur.needs.find(n=>!seen.includes(n));$('tip').textContent=n?NEED[n][1]:'Stay specific and add no new excuses.'};
+$('hint').onclick=()=>{if(curve==='open'){$('tip').textContent='Answer their last question directly, with a specific detail.';return}const n=cur.needs.find(n=>!seen.includes(n));$('tip').textContent=n?NEED[n][1]:'Stay specific and add no new excuses.'};
 $('opening').onclick=()=>{$('text').value=cur.line;fit();$('text').focus()};
 api('/api/scenarios').then(all=>(SC=all,Object.entries(all)).forEach(([k,s],i)=>{
  const b=document.createElement('button');b.className='pick';b.style.animationDelay=i*.15+'s';b.style.setProperty('--c',s.color);
  const f=document.createElement('span');f.className='art';f.dataset.k=k;f.innerHTML=art(k,MOOD[level]);b.append(f);
  [['b',s.title],['span',s.who+': '+s.goal],['em','"'+s.dodge+'"'],['small',s.rating+'. '+(best()[k]?'Best: won in '+best()[k]+(best()[k]>1?' messages':' message'):'Not won yet')]].forEach(([tag,t])=>{const e=document.createElement(tag);e.textContent=t;b.append(e)});
  $('list').append(b);
- b.onclick=async()=>{b.disabled=true;sid=(await api('/api/start',{scenario:k,level})).session;cur=s;key=k;seen=[];trust=s.start+{easy:10,realistic:0,stubborn:-10}[level];
+ b.onclick=async()=>{b.disabled=true;sid=(await api('/api/start',{scenario:k,level})).session;cur=s;key=k;seen=[];curve=null;trust=s.start+{easy:10,realistic:0,stubborn:-10}[level];
   document.body.style.setProperty('--c',s.color);$('home').hidden=true;$('game').hidden=false;setNav('game');scrollTo(0,0);
   $('who').textContent=s.who;$('goal').textContent=s.goal;$('info').textContent='10 messages to win them over';mood(trust);checks();add(s.opener);rec={id:crypto.randomUUID(),key:k,title:s.title,who:s.who,level,when:Date.now(),signals:{},lines:[['them',s.opener]]}}
 }));
@@ -664,7 +665,7 @@ function setNav(v){$('navPick').setAttribute('aria-current',v==='home'?'page':'f
 let guest=false;
 const BLANK='<svg viewBox="0 0 24 24" fill="currentColor" opacity=".45" aria-hidden="true"><circle cx="12" cy="9" r="4.5"/><path d="M3.5 24c0-6 4-9 8.5-9s8.5 3 8.5 9z"/></svg>';
 function syncBar(){const av=AVA[getp('avatar','fox')]?getp('avatar','fox'):'fox',on=user||guest||(user===undefined&&getp('authhint')==='in');const p=$('pbtn');p.querySelector('.pav').innerHTML=on?AVA[av]:BLANK;p.querySelector('.pname').textContent=on&&getp('pname','')||'Profile'}
-function resetRound(){round++;document.body.style.removeProperty('--c');$('log').textContent='';$('card').hidden=true;$('form').hidden=false;$('tip').textContent='';$('text').value='';fit();lock(false);document.querySelectorAll('#list .pick').forEach(b=>b.disabled=false)}
+function resetRound(){$('hint').parentElement.hidden=false;round++;document.body.style.removeProperty('--c');$('log').textContent='';$('card').hidden=true;$('form').hidden=false;$('tip').textContent='';$('text').value='';fit();lock(false);document.querySelectorAll('#list .pick').forEach(b=>b.disabled=false)}
 function showHome(){resetRound();['home','profile','game'].forEach(i=>$(i).hidden=true);$('landing').hidden=false;setNav('landing');window.history.replaceState(null,'',location.pathname);scrollTo(0,0)}
 function showPick(){resetRound();['landing','profile','game'].forEach(i=>$(i).hidden=true);$('home').hidden=false;setNav('home');showPast();const b=best();document.querySelectorAll('#list .pick').forEach(el=>{const k=el.querySelector('.art')?.dataset.k;if(k&&SC[k])el.querySelector('small').textContent=SC[k].rating+'. '+(b[k]?'Best: won in '+b[k]+(b[k]>1?' messages':' message'):'Not won yet')});window.history.replaceState(null,'','#pick');scrollTo(0,0)}
 syncBar();
@@ -687,10 +688,10 @@ $('form').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim(
   const fb=add('','small','fb'),gain=r.trust-trust,chip=(t,c)=>{const e=document.createElement('span');e.textContent=t;e.className=c;fb.append(e)};
   r.signals.forEach(x=>chip(x.replaceAll('_',' '),['vague','pushy','contradiction','shifting_story','insult'].includes(x)?'bad':'good'));
   chip((gain>0?'+':'')+gain+' trust',gain<0?'bad':gain>0?'good':'');
-  add(r.reply);mood(r.trust);react(gain);sid=r.session;seen=r.seen;trust=r.trust;checks();rec.lines.push(['me',text],['them',r.reply]);r.signals.forEach(x=>rec.signals[x]=(rec.signals[x]||0)+1);rec.status=r.status;rec.trust=r.trust;keep();if(r.status!=='playing')save(r.status==='won',10-r.left);$('info').textContent=r.left+' messages left';
+  if(r.curve==='open'&&!curve)chip('curveball','');curve=r.curve;add(r.reply);mood(r.trust);react(gain);sid=r.session;seen=r.seen;trust=r.trust;checks();rec.lines.push(['me',text],['them',r.reply]);r.signals.forEach(x=>rec.signals[x]=(rec.signals[x]||0)+1);rec.status=r.status;rec.trust=r.trust;keep();if(r.status!=='playing')save(r.status==='won',10-r.left);$('info').textContent=r.left+' messages left';
   if(r.status!=='playing')chime(r.status==='won');
   if(r.status==='won')party();
-  if(r.status!=='playing'){$('form').hidden=true;report(r.status)}}
+  if(r.status!=='playing'){$('form').hidden=true;$('hint').parentElement.hidden=true;report(r.status)}}
  catch(err){if(my!==round)return;dots.remove();$('face').classList.remove('think');mine.remove();$('text').value=text;fit();$('info').textContent=err.message}
  lock(false);$('text').focus()};
 async function report(status){const c=$('card');c.hidden=false;c.textContent='Writing your report card...';

@@ -1,7 +1,7 @@
 import base64, hashlib, hmac, json, os, re, secrets
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
-from datetime import date
+from datetime import datetime, timedelta, timezone
 import openai
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
@@ -80,12 +80,33 @@ The user wanted to: {goal}
 The user has now convinced you (trust {trust}/100). Write your final reply, granting the request in a concrete way.
 Limits: {limits}
 Match what the user actually asked for in the chat (their dates or figures) when it fits the limits, otherwise adjust it a little, and say so.
-Vary the outcome with the trust score. Today is {today}. Keep it to 1-3 short spoken sentences.
+Vary the outcome with the trust score. {today} Keep it to 1-3 short spoken sentences.
 Return only JSON: {{"reply": str}}"""
+
+def calendar():
+    # The model miscounts weekdays, so give it the dates. India time, since Vercel runs on UTC.
+    now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+    days = "; ".join(f"{now + timedelta(n):%A %d %B %Y}" for n in range(15))
+    return f"Today is {now:%A %d %B %Y}. Use only these weekday and date pairs: {days}."
+
+CURVE = """You play {who} in a negotiation practice game. {persona}
+The user wants to: {goal}. They have nearly convinced you, but you have one last doubt.
+Ask ONE short, specific, fair question that tests the weakest detail of what they said. It must be answerable in words.
+Never ask for attachments, and do not grant anything yet. {today}
+Return only JSON: {{"reply": str}}"""
+FALLBACK = {"professor": "Before I decide: what exactly is left, and why will it be done in time?",
+            "parents": "Mom: And if your phone dies out there? Dad: And what if you run out of money?",
+            "raise": "Say I take this to finance. Why should it happen now and not next cycle?"}
+
+def curveball(key, s, msg):
+    try:
+        return str(ask(CURVE.format(**SCENARIOS[key], today=calendar()), s["history"][-8:] + [msg])["reply"])
+    except Exception:
+        return FALLBACK[key]
 
 def close(sc, s, msg):
     try:
-        out = ask(CLOSER.format(**sc, trust=s["trust"], today=f"{date.today():%A %d %B %Y}"), s["history"][-10:] + [msg])
+        out = ask(CLOSER.format(**sc, trust=s["trust"], today=calendar()), s["history"][-10:] + [msg])
         return str(out["reply"])
     except Exception:
         return sc["yes"]
@@ -143,7 +164,10 @@ def turn(body: Turn):
     if s["status"] != "playing":
         raise HTTPException(400, "Start a new conversation.")
     sc, msg = SCENARIOS[s["key"]], {"role": "user", "content": body.text}
-    out = ask(ACTOR.format(**sc, trust=s["trust"], claims=s["claims"][-8:]) + "\n" + LEVELS[s["level"]][2] + f"\nToday is {date.today():%A %d %B %Y}. A timeline that is impossible or clashes with earlier dates is a contradiction. A polite promise is vague, not pushy.", s["history"][-8:] + [msg])
+    curve = ""
+    if s.get("curve"):
+        curve = f'\nYour final question was: "{s["curve"]}". Also return "answered": true only if the latest message answers it directly with a concrete detail, else false. If false, press the question again.'
+    out = ask(ACTOR.format(**sc, trust=s["trust"], claims=s["claims"][-8:]) + "\n" + LEVELS[s["level"]][2] + f"\n{calendar()}" + curve + " A timeline that is impossible or clashes with earlier dates is a contradiction. A polite promise is vague, not pushy.", s["history"][-8:] + [msg])
     signals = {x for x in out.get("signals", []) if x in POINTS}
     if ADMITS.search(body.text.replace("\u2019", "'")):
         signals.add("honest")
@@ -157,17 +181,23 @@ def turn(body: Turn):
     if out.get("claim"):
         s["claims"].append(out["claim"])
     reply = str(out.get("reply", "..."))
+    if s.get("curve") and out.get("answered") is True:
+        s["answered"] = True
+    met = s["trust"] >= 75 and set(sc["needs"]) <= set(s["seen"])
     if "insult" in signals:
         s["status"] = "lost"
         reply = sc["no"]
-    elif s["turns"] >= 2 and s["trust"] >= 75 and set(sc["needs"]) <= set(s["seen"]):
+    elif met and not s.get("curve") and s["turns"] < MAX_TURNS:
+        reply = s["curve"] = curveball(s["key"], s, msg)
+    elif met and (s.get("answered") or not s.get("curve")):
         s["status"] = "won"
         reply = close(sc, s, msg)
     elif s["trust"] <= 5 or s["turns"] >= MAX_TURNS:
         s["status"] = "lost"
         reply = sc["no"]
     s["history"] += [msg, {"role": "assistant", "content": reply}]
-    return dict(session=pack(s), reply=reply, trust=s["trust"], signals=sorted(signals), status=s["status"], seen=sorted(s["seen"]), left=MAX_TURNS - s["turns"])
+    return dict(session=pack(s), reply=reply, trust=s["trust"], signals=sorted(signals), status=s["status"], seen=sorted(s["seen"]), left=MAX_TURNS - s["turns"],
+                curve=("done" if s.get("answered") else "open") if s.get("curve") else None)
 
 class Report(BaseModel):
     session: str
