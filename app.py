@@ -85,12 +85,13 @@ Vary the outcome with the trust score. {today} Keep it to 1-3 short spoken sente
 Return only JSON: {{"reply": str}}"""
 
 def calendar(tz=None):
-    # The model miscounts weekdays, so give it the user's local date and time. tz is minutes east of UTC (default IST +330).
+    # The model miscounts weekdays and day counts, so give it both. tz is minutes east of UTC (default IST +330).
     offset = 330 if tz is None else max(-720, min(840, int(tz)))
     now = datetime.now(timezone(timedelta(minutes=offset)))
     clock = now.strftime("%I:%M %p").lstrip("0")
-    days = "; ".join(f"{now + timedelta(days=n):%A %d %B %Y}" for n in range(-2, 15))
-    return f"Today is {now:%A %d %B %Y} and the local time is {clock}. Use only these weekday and date pairs: {days}."
+    fmt = lambda d: f"{d:%A} {d.day} {d:%B %Y}"
+    days = "; ".join(f"{fmt(now + timedelta(days=n))} ({'today' if n == 0 else format(n, '+d') + 'd'})" for n in range(-2, 15))
+    return f"Today is {fmt(now)} and the local time is {clock}. Use only these dates (with days from today): {days}."
 
 CURVE = """You play {who} in a negotiation practice game. {persona}
 The user wants to: {goal}. They have nearly convinced you, but you have one last doubt.
