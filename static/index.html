@@ -259,7 +259,10 @@ main{padding:50px 16px 8px}
  #hud{top:56px}
  #game>p:first-child{position:static;margin:0 0 6px}
 }
-main .back{width:44px;height:44px;padding:0;border-radius:50%;font-size:1.3rem;line-height:1;background:var(--card);color:var(--ink)}
+main .back{width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:2px 2px 0 var(--shadow)}
+.tb-nav button{background:var(--card);border-color:var(--ink);box-shadow:2px 2px 0 var(--shadow)}
+main .back,.tb-nav button{transition:transform .12s,box-shadow .12s}
+main .back:hover,.tb-nav button:hover{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--shadow)}
 </style>
 <div id="tools"></div>
 <dialog id="login"><form id="creds"><div id="banner"><div id="trio" aria-hidden="true"></div><h2>Ready to push back?</h2><p>Sign in to keep your conversations.</p></div>
@@ -324,14 +327,14 @@ main .back{width:44px;height:44px;padding:0;border-radius:50%;font-size:1.3rem;l
 <button class="go">Start rehearsing</button>
 <footer>Made with Python and FastAPI.</footer>
 </section>
-<section id="home" hidden><p><button type="button" class="back" onclick="showHome()" aria-label="Back to home" title="Back to home">←</button></p><h1>Who are you facing?</h1><div id="levels"><button data-l="easy" aria-pressed="false">Easy</button><button data-l="realistic" aria-pressed="true">Realistic</button><button data-l="stubborn" aria-pressed="false">Stubborn</button></div><p id="about">Realistic: a sceptical, everyday opponent.</p><div id="list"></div>
+<section id="home" hidden><p><button type="button" class="back" onclick="showHome()" aria-label="Back to home" title="Back to home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></p><h1>Who are you facing?</h1><div id="levels"><button data-l="easy" aria-pressed="false">Easy</button><button data-l="realistic" aria-pressed="true">Realistic</button><button data-l="stubborn" aria-pressed="false">Stubborn</button></div><p id="about">Realistic: a sceptical, everyday opponent.</p><div id="list"></div>
 <h2 style="margin-top:40px">Past conversations</h2><div id="past"></div><button type="button" class="quiet" id="wipe">Clear history</button></section>
-<section id="profile" hidden><p><button type="button" class="back" onclick="showHome()" aria-label="Back to home" title="Back to home">←</button></p>
+<section id="profile" hidden><p><button type="button" class="back" onclick="showHome()" aria-label="Back to home" title="Back to home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></p>
 <h1>Your profile</h1><div id="pgate" hidden></div>
 <div id="pbody"><div id="pwho"></div><div id="pstats"></div><h2>Wins by situation and difficulty</h2><div id="pgrid"></div>
 <p id="pnote">Finished games only. Stats are self-reported, not verified.</p><button id="pshare">Share my stats</button> <button id="pdl">Download image</button></div></section>
 <section id="game" hidden>
-<p><button type="button" class="back" onclick="showPick()" aria-label="Back to scenarios" title="Back to scenarios">←</button></p>
+<p><button type="button" class="back" onclick="showPick()" aria-label="Back to scenarios" title="Back to scenarios"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></p>
 <div id="hud"><header><div class="face" id="face"><i></i></div><div style="flex:1"><h2 id="who"></h2><div id="goal"></div><div class="meterrow"><div class="bar" role="meter" aria-label="Trust" id="bar"><div id="trust"></div></div><b id="pct"></b></div><div id="info"></div></div></header>
 <div id="checks"></div></div>
 <div id="log" aria-live="polite"></div>
