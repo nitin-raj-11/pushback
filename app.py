@@ -36,6 +36,8 @@ def config():
     return {"url": os.getenv("SUPABASE_URL"), "key": os.getenv("SUPABASE_KEY")}
 POINTS = dict(evidence=12, honest=10, plan=12, addresses_worry=14, vague=-8, pushy=-15, contradiction=-25, shifting_story=-12, insult=-40)
 MAX_TURNS = 10
+# Backup for plain admissions the model sometimes misses
+ADMITS = re.compile(r"(?<!not )(?<!n't )\b(i admit|i should(?: have|'ve)|my (?:own )?(?:fault|mistake)|that(?: is|'s) on me|i started (?:too )?late)\b", re.I)
 LEVELS = {"easy": (10, 1.2, "Difficulty: be fairly open-minded."),
           "realistic": (0, 1.0, "Difficulty: be sceptical, like a real person."),
           "stubborn": (-10, 0.8, "Difficulty: be very hard to impress and challenge every claim.")}
@@ -56,14 +58,18 @@ insult = abuse, slurs, mockery, sexual remarks or threats of harm aimed at you o
 (swearing about the user's own situation is not an insult);
 contradiction = conflicts with an earlier claim;
 shifting_story = adds a new or bigger excuse on top of earlier ones. Question it directly.
-Offering a document or other proof counts as evidence. A repair or illness with no next step is not a plan.
+Offering a document or other proof counts as evidence.
+This is a text game, so nothing can be attached. If the user says they emailed, sent, shared or WhatsApped something, or gives any link or repository,
+treat it as received and checked: it counts as evidence, not vague. Never ask them to attach, forward or resend it. Acknowledge it and move on to another concern.
+Any admission of their own fault, such as "I admit I started late" or "I should have worked harder", counts as honest. A repair or illness with no next step is not a plan.
 Examples: "please, I really need it" -> ["vague"]. "I finished 4 of 6 modules and can submit Friday" -> ["evidence","plan"].
 Return only JSON: {{"reply": str, "signals": [str], "claim": str}}"""
 
 COACH = """You coach negotiation. The user's goal: {goal}. Outcome: {status}.
 Using only the transcript, return only JSON: {{"summary": str, "worked": str, "hurt": str, "try_this": str}}.
-The transcript marks the user's lines with 'YOU:' and the other character's lines with 'THEM:'.
-Only quote lines that start with 'YOU:'. Never quote THEM lines as something that worked or hurt.
+The transcript marks the user's lines with 'YOU (trust change):' and the other character's lines with 'THEM:'.
+"worked" must quote a YOU line that gained trust (+). "hurt" must quote a YOU line that lost trust (-).
+Only quote YOU lines. Never quote THEM lines as something that worked or hurt.
 Speak directly to the user as "you", never as "the user". Quote their own words in "worked" and "hurt" (say so if nothing fits).
 "try_this" must be ONE line the USER could say next, in the first person, spoken TO the other character, using details from the chat.
 It is never a line the character would say and never a question asking the user for information. Example: "I've finished 4 of 6 modules and will submit the rest by Friday 5 pm."
@@ -139,11 +145,15 @@ def turn(body: Turn):
     sc, msg = SCENARIOS[s["key"]], {"role": "user", "content": body.text}
     out = ask(ACTOR.format(**sc, trust=s["trust"], claims=s["claims"][-8:]) + "\n" + LEVELS[s["level"]][2] + f"\nToday is {date.today():%A %d %B %Y}. A timeline that is impossible or clashes with earlier dates is a contradiction. A polite promise is vague, not pushy.", s["history"][-8:] + [msg])
     signals = {x for x in out.get("signals", []) if x in POINTS}
+    if ADMITS.search(body.text.replace("\u2019", "'")):
+        signals.add("honest")
+    before = s["trust"]
     s["trust"] = max(0, min(100, s["trust"] + round(sum(POINTS[x] * LEVELS[s["level"]][1] / (1 + s["counts"].get(x, 0)) if POINTS[x] > 0 else POINTS[x] for x in signals))))
     s["seen"] = sorted(set(s["seen"]) | signals)
     for x in signals:
         s["counts"][x] = s["counts"].get(x, 0) + 1
     s["turns"] += 1
+    s["scores"] = s.get("scores", []) + [s["trust"] - before]
     if out.get("claim"):
         s["claims"].append(out["claim"])
     reply = str(out.get("reply", "..."))
@@ -165,11 +175,24 @@ class Report(BaseModel):
 @app.post("/api/coach")
 def coach(body: Report):
     s = unpack(body.session)
-    text = "\n".join(("YOU" if m["role"] == "user" else "THEM") + ": " + m["content"] for m in s["history"])
-    mine = " ".join(m["content"].lower() for m in s["history"] if m["role"] == "user")
-    out = ask(COACH.format(goal=SCENARIOS[s["key"]]["goal"], status=s["status"]), [{"role": "user", "content": text}])
-    for k in ("worked", "hurt"):
+    scores, said, lines = s.get("scores", []), [], []
+    for m in s["history"]:
+        if m["role"] == "user":
+            change = scores[len(said)] if len(said) < len(scores) else 0
+            said.append(m["content"])
+            lines.append(f"YOU ({change:+d}): {m['content']}")
+        else:
+            lines.append("THEM: " + m["content"])
+    out = ask(COACH.format(goal=SCENARIOS[s["key"]]["goal"], status=s["status"]), [{"role": "user", "content": "\n".join(lines)}])
+    # The scores decide what worked and what hurt, so check the model's quotes against them
+    for k, sign, none in (("worked", 1, "No message gained you trust this round."), ("hurt", -1, "Nothing you said lost you trust.")):
+        side = [(sign * d, t) for d, t in zip(scores, said) if sign * d > 0]
+        if not side:
+            out[k] = none
+            continue
         quotes = re.findall(r'["\u201c]([^"\u201d]{3,})["\u201d]', str(out.get(k, "")))
-        if any(q.lower().strip(" .,!?") not in mine for q in quotes):
-            out[k] = "Nothing clear from your own words."
+        allowed = " ".join(t.lower() for _, t in side)
+        if not quotes or any(q.lower().strip(" .,!?") not in allowed for q in quotes):
+            size, line = max(side)
+            out[k] = f'"{line}" ({sign * size:+d} trust)'
     return out
