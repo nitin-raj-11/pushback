@@ -268,6 +268,9 @@ main .back:hover,.tb-nav button:hover{transform:translate(1px,1px);box-shadow:1p
 #busy i{display:block;height:44px;border-radius:14px;background:linear-gradient(90deg,#8882 25%,#8884 50%,#8882 75%) 0 0/200% 100%;animation:shimmer 1.2s linear infinite}
 #busy .tall{height:180px}
 @keyframes shimmer{to{background-position:-200% 0}}
+#form{align-items:flex-end}
+#text{flex:1;min-width:0;display:block;resize:none;overflow-y:auto;line-height:1.5;max-height:calc(4.5em + 28px);font:inherit;padding:12px 16px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink)}
+@media(max-height:500px) and (orientation:landscape){#form #text{padding:8px 12px;max-height:calc(4.5em + 20px)}}
 </style>
 <div id="busy" role="status" hidden><div><i></i></div><h2 id="busytext"></h2><div><i class="tall"></i></div><div><i></i></div><div><i></i></div></div>
 <div id="tools"></div>
@@ -346,7 +349,7 @@ main .back:hover,.tb-nav button:hover{transform:translate(1px,1px);box-shadow:1p
 <div id="checks"></div></div>
 <div id="log" aria-live="polite"></div>
 <p><button type="button" id="hint">Give me a hint</button> <button type="button" id="opening">Suggest an opening</button> <span id="tip" aria-live="polite"></span></p>
-<form id="form"><input id="text" autocomplete="off" maxlength="600" placeholder="Make your case" aria-label="Your message" required><button id="send">Send</button></form>
+<form id="form"><textarea id="text" rows="1" enterkeyhint="send" autocomplete="off" maxlength="600" placeholder="Make your case" aria-label="Your message" required></textarea><button id="send">Send</button></form>
 <div id="card" hidden></div>
 
 </section></main>
@@ -395,7 +398,7 @@ function save(won,used){const all=best(),old=all[key];if(won&&!(old&&old<=used))
 function checks(){$('checks').textContent='';[...cur.needs.map(n=>[NEED[n][0],seen.includes(n)]),['Reach 75 trust',trust>=75]].forEach(([t,ok])=>{const c=document.createElement('span');c.className=ok?'done':'';c.textContent=(ok?'✓ ':'○ ')+t;$('checks').append(c)})}
 document.querySelectorAll('#levels button').forEach(b=>b.onclick=()=>{level=b.dataset.l;document.querySelectorAll('#list .art').forEach(f=>f.innerHTML=art(f.dataset.k,MOOD[level]));$('about').textContent={easy:'Easy: starts warmer and trusts faster.',realistic:'Realistic: a sceptical, everyday opponent.',stubborn:'Stubborn: starts cold and questions everything.'}[level];document.querySelectorAll('#levels button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 $('hint').onclick=()=>{const n=cur.needs.find(n=>!seen.includes(n));$('tip').textContent=n?NEED[n][1]:'Stay specific and add no new excuses.'};
-$('opening').onclick=()=>{$('text').value=cur.line;$('text').focus()};
+$('opening').onclick=()=>{$('text').value=cur.line;fit();$('text').focus()};
 api('/api/scenarios').then(all=>(SC=all,Object.entries(all)).forEach(([k,s],i)=>{
  const b=document.createElement('button');b.className='pick';b.style.animationDelay=i*.15+'s';b.style.setProperty('--c',s.color);
  const f=document.createElement('span');f.className='art';f.dataset.k=k;f.innerHTML=art(k,MOOD[level]);b.append(f);
@@ -661,7 +664,7 @@ function setNav(v){$('navPick').setAttribute('aria-current',v==='home'?'page':'f
 let guest=false;
 const BLANK='<svg viewBox="0 0 24 24" fill="currentColor" opacity=".45" aria-hidden="true"><circle cx="12" cy="9" r="4.5"/><path d="M3.5 24c0-6 4-9 8.5-9s8.5 3 8.5 9z"/></svg>';
 function syncBar(){const av=AVA[getp('avatar','fox')]?getp('avatar','fox'):'fox',on=user||guest||(user===undefined&&getp('authhint')==='in');const p=$('pbtn');p.querySelector('.pav').innerHTML=on?AVA[av]:BLANK;p.querySelector('.pname').textContent=on&&getp('pname','')||'Profile'}
-function resetRound(){round++;document.body.style.removeProperty('--c');$('log').textContent='';$('card').hidden=true;$('form').hidden=false;$('tip').textContent='';$('text').value='';lock(false);document.querySelectorAll('#list .pick').forEach(b=>b.disabled=false)}
+function resetRound(){round++;document.body.style.removeProperty('--c');$('log').textContent='';$('card').hidden=true;$('form').hidden=false;$('tip').textContent='';$('text').value='';fit();lock(false);document.querySelectorAll('#list .pick').forEach(b=>b.disabled=false)}
 function showHome(){resetRound();['home','profile','game'].forEach(i=>$(i).hidden=true);$('landing').hidden=false;setNav('landing');window.history.replaceState(null,'',location.pathname);scrollTo(0,0)}
 function showPick(){resetRound();['landing','profile','game'].forEach(i=>$(i).hidden=true);$('home').hidden=false;setNav('home');showPast();const b=best();document.querySelectorAll('#list .pick').forEach(el=>{const k=el.querySelector('.art')?.dataset.k;if(k&&SC[k])el.querySelector('small').textContent=SC[k].rating+'. '+(b[k]?'Best: won in '+b[k]+(b[k]>1?' messages':' message'):'Not won yet')});window.history.replaceState(null,'','#pick');scrollTo(0,0)}
 syncBar();
@@ -670,9 +673,13 @@ $('navRules').onclick=()=>$('rules').showModal();$('rclose').onclick=()=>$('rule
 $('rules').onclick=e=>{if(e.target===$('rules'))$('rules').close()};
 document.querySelectorAll('.go').forEach(b=>b.onclick=showPick);
 if(location.hash==='#pick')showPick();
+function fit(){const t=$('text');t.style.height='auto';if(t.scrollHeight)t.style.height=t.scrollHeight+4+'px'}
+$('text').oninput=fit;
+// Enter sends, Shift+Enter starts a new line
+$('text').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('form').requestSubmit()}};
 $('form').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim();if(!text||$('send').disabled)return;
  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
- lock(true);const mine=add(text,'p','me');$('text').value='';const dots=thinking();
+ lock(true);const mine=add(text,'p','me');$('text').value='';fit();const dots=thinking();
  const my=round;
  try{const r=await api('/api/turn',{session:sid,text},wait=>$('info').textContent='Still waiting. Trying again in '+wait+' seconds.');
   if(my!==round)return;
@@ -684,7 +691,7 @@ $('form').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim(
   if(r.status!=='playing')chime(r.status==='won');
   if(r.status==='won')party();
   if(r.status!=='playing'){$('form').hidden=true;report(r.status)}}
- catch(err){if(my!==round)return;dots.remove();$('face').classList.remove('think');mine.remove();$('text').value=text;$('info').textContent=err.message}
+ catch(err){if(my!==round)return;dots.remove();$('face').classList.remove('think');mine.remove();$('text').value=text;fit();$('info').textContent=err.message}
  lock(false);$('text').focus()};
 async function report(status){const c=$('card');c.hidden=false;c.textContent='Writing your report card...';
  const my=round;
