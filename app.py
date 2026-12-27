@@ -36,6 +36,8 @@ def config():
     return {"url": os.getenv("SUPABASE_URL"), "key": os.getenv("SUPABASE_KEY")}
 POINTS = dict(evidence=12, honest=10, plan=12, addresses_worry=14, vague=-8, pushy=-15, contradiction=-25, shifting_story=-12, insult=-40)
 MAX_TURNS = 10
+# Backup for plain admissions the model sometimes misses
+ADMITS = re.compile(r"(?<!not )(?<!n't )\b(i admit|i should(?: have|'ve)|my (?:own )?(?:fault|mistake)|that(?: is|'s) on me|i started (?:too )?late)\b", re.I)
 LEVELS = {"easy": (10, 1.2, "Difficulty: be fairly open-minded."),
           "realistic": (0, 1.0, "Difficulty: be sceptical, like a real person."),
           "stubborn": (-10, 0.8, "Difficulty: be very hard to impress and challenge every claim.")}
@@ -56,7 +58,10 @@ insult = abuse, slurs, mockery, sexual remarks or threats of harm aimed at you o
 (swearing about the user's own situation is not an insult);
 contradiction = conflicts with an earlier claim;
 shifting_story = adds a new or bigger excuse on top of earlier ones. Question it directly.
-Offering a document or other proof counts as evidence. A repair or illness with no next step is not a plan.
+Offering a document or other proof counts as evidence.
+This is a text game, so nothing can be attached. If the user says they emailed, sent, shared or WhatsApped something, or gives any link or repository,
+treat it as received and checked: it counts as evidence, not vague. Never ask them to attach, forward or resend it. Acknowledge it and move on to another concern.
+Any admission of their own fault, such as "I admit I started late" or "I should have worked harder", counts as honest. A repair or illness with no next step is not a plan.
 Examples: "please, I really need it" -> ["vague"]. "I finished 4 of 6 modules and can submit Friday" -> ["evidence","plan"].
 Return only JSON: {{"reply": str, "signals": [str], "claim": str}}"""
 
@@ -139,6 +144,8 @@ def turn(body: Turn):
     sc, msg = SCENARIOS[s["key"]], {"role": "user", "content": body.text}
     out = ask(ACTOR.format(**sc, trust=s["trust"], claims=s["claims"][-8:]) + "\n" + LEVELS[s["level"]][2] + f"\nToday is {date.today():%A %d %B %Y}. A timeline that is impossible or clashes with earlier dates is a contradiction. A polite promise is vague, not pushy.", s["history"][-8:] + [msg])
     signals = {x for x in out.get("signals", []) if x in POINTS}
+    if ADMITS.search(body.text.replace("\u2019", "'")):
+        signals.add("honest")
     s["trust"] = max(0, min(100, s["trust"] + round(sum(POINTS[x] * LEVELS[s["level"]][1] / (1 + s["counts"].get(x, 0)) if POINTS[x] > 0 else POINTS[x] for x in signals))))
     s["seen"] = sorted(set(s["seen"]) | signals)
     for x in signals:
